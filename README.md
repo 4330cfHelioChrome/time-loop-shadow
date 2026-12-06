@@ -22,10 +22,11 @@ WASD / arrows move, SPACE press an auth point, Q Time Distorter, F commit the lo
 | Path | What it does |
 |---|---|
 | `src/sim.js` | Deterministic loop simulation (no DOM). Replays recorded shadows tick by tick. |
-| `src/levels.js` | The ten levels as ASCII maps, plus scripted solutions for the checker. |
+| `src/levels.js` | Levels 1-10 as ASCII maps with scripted solutions for the checker; re-exports levels 11-30. |
 | `src/render.js` | Canvas drawing. |
 | `src/game.js` | Play screen: input, loop handling, HUD. |
 | `src/main.js` | Title screen and level select. |
+| `scripts/levels-spec.mjs`, `scripts/gen-levels.mjs` | Specs for levels 11-30. The generator walks each plan (BFS, laser waits, guard timing search), checks that dropping any shadow breaks it and writes `src/levels-gen.js`. |
 | `scripts/check-levels.mjs` | Level checker used by `npm run check`. |
 
 ## Rules (from the design document)
