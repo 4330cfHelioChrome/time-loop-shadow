@@ -8,24 +8,23 @@ export const W = COLS * TILE;
 export const H = ROWS * TILE;
 
 const C = {
-  bg: '#04080a',
-  floor: '#091a14',
-  grid: 'rgba(125,255,163,0.06)',
-  wall: '#0f2e20',
-  wallEdge: '#2a7a4d',
-  player: '#7dffa3',
-  shadow: '#5fe6ff',
-  danger: '#ff4d4d',
-  amber: '#ffb43a',
+  bg: '#0b0a09',
+  floor: '#1a1815',
+  grid: 'rgba(235,227,208,0.05)',
+  wall: '#2a2620',
+  wallEdge: '#8b8272',
+  player: '#f4ecd8',
+  shadow: '#9db4c4',
+  danger: '#e23b2e',
+  amber: '#d9a441',
+  ink: '#0b0a09',
+  paper: '#ebe3d0',
 };
-const DOOR_COLORS = { A: '#ffb43a', B: '#c77dff', C: '#ff7d9c', X: '#5fe6ff' };
+const DOOR_COLORS = { A: '#d9a441', B: '#b58ad6', C: '#e0707f', X: '#9db4c4' };
 
 const px = (v) => v * TILE;
 
-function glow(ctx, color, blur) {
-  ctx.shadowColor = color;
-  ctx.shadowBlur = blur;
-}
+function glow() {} // noir: hard edges, no neon glow
 const noGlow = (ctx) => {
   ctx.shadowBlur = 0;
 };
@@ -48,12 +47,12 @@ function drawGuardCone(ctx, world, g, t) {
   }
   ctx.closePath();
   const grad = ctx.createRadialGradient(px(g.x), px(g.y), 4, px(g.x), px(g.y), px(g.range));
-  const col = frozen ? '95,230,255' : '255,77,77';
-  grad.addColorStop(0, `rgba(${col},${frozen ? 0.1 : 0.4})`);
+  const col = frozen ? '157,180,196' : '255,232,160';
+  grad.addColorStop(0, `rgba(${col},${frozen ? 0.1 : 0.42})`);
   grad.addColorStop(1, `rgba(${col},${frozen ? 0.02 : 0.06})`);
   ctx.fillStyle = grad;
   ctx.fill();
-  ctx.strokeStyle = `rgba(${col},${frozen ? 0.25 : 0.55})`;
+  ctx.strokeStyle = frozen ? 'rgba(157,180,196,0.3)' : 'rgba(226,59,46,0.8)';
   ctx.lineWidth = 1;
   ctx.stroke();
 }
@@ -64,7 +63,7 @@ function drawGuard(ctx, g, time) {
   ctx.translate(px(g.x), px(g.y));
   ctx.rotate(g.facing);
   glow(ctx, frozen ? C.shadow : C.danger, 12);
-  ctx.fillStyle = frozen ? '#0b2a33' : '#3a0c0c';
+  ctx.fillStyle = frozen ? '#1a2229' : '#2a0b09';
   ctx.strokeStyle = frozen ? C.shadow : C.danger;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -73,14 +72,14 @@ function drawGuard(ctx, g, time) {
   ctx.stroke();
   noGlow(ctx);
   // eye
-  ctx.fillStyle = frozen ? C.shadow : '#ffb0b0';
+  ctx.fillStyle = frozen ? C.shadow : '#ffd2cc';
   ctx.beginPath();
   ctx.arc(6, 0, 3.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   if (frozen) {
     ctx.fillStyle = C.shadow;
-    ctx.font = 'bold 11px ui-monospace, monospace';
+    ctx.font = "bold 11px 'Courier New', monospace";
     ctx.textAlign = 'center';
     ctx.fillText(`BLIND ${(g.frozen / TICK_RATE).toFixed(1)}s`, px(g.x), px(g.y) - 18);
     ctx.textAlign = 'left';
@@ -92,7 +91,7 @@ function drawFigure(ctx, x, y, color, alpha, dir, label) {
   ctx.globalAlpha = alpha;
   ctx.translate(px(x), px(y));
   glow(ctx, color, 14);
-  ctx.fillStyle = '#04080a';
+  ctx.fillStyle = C.ink;
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -108,7 +107,7 @@ function drawFigure(ctx, x, y, color, alpha, dir, label) {
   if (label) {
     ctx.fillStyle = color;
     ctx.globalAlpha = alpha;
-    ctx.font = '10px ui-monospace, monospace';
+    ctx.font = "10px 'Courier New', monospace";
     ctx.textAlign = 'center';
     ctx.fillText(label, px(x), px(y) - 17);
     ctx.textAlign = 'left';
@@ -164,10 +163,10 @@ export function draw(ctx, view) {
     ctx.lineWidth = 2;
     ctx.strokeRect(x * TILE + 5, y * TILE + 5, TILE - 10, TILE - 10);
     noGlow(ctx);
-    ctx.fillStyle = `rgba(125,255,163,${0.12 + pulse * 0.14})`;
+    ctx.fillStyle = `rgba(244,236,216,${0.12 + pulse * 0.14})`;
     ctx.fillRect(x * TILE + 5, y * TILE + 5, TILE - 10, TILE - 10);
     ctx.fillStyle = C.player;
-    ctx.font = 'bold 11px ui-monospace, monospace';
+    ctx.font = "bold 11px 'Courier New', monospace";
     ctx.textAlign = 'center';
     ctx.fillText('EXIT', x * TILE + TILE / 2, y * TILE + TILE / 2 + 4);
     ctx.textAlign = 'left';
@@ -188,8 +187,8 @@ export function draw(ctx, view) {
     ctx.fill();
     ctx.stroke();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = on ? '#04080a' : col;
-    ctx.font = 'bold 12px ui-monospace, monospace';
+    ctx.fillStyle = on ? C.ink : col;
+    ctx.font = "bold 12px 'Courier New', monospace";
     ctx.textAlign = 'center';
     ctx.fillText(pl.letter, X + TILE / 2, Y + TILE / 2 + 4);
     ctx.textAlign = 'left';
@@ -219,7 +218,7 @@ export function draw(ctx, view) {
         ctx.globalAlpha = 1;
       } else {
         glow(ctx, col, 8);
-        ctx.fillStyle = '#10151a';
+        ctx.fillStyle = '#14120f';
         ctx.fillRect(X + 2, Y + 2, TILE - 4, TILE - 4);
         ctx.strokeStyle = col;
         ctx.lineWidth = 2;
@@ -234,7 +233,7 @@ export function draw(ctx, view) {
         ctx.stroke();
         ctx.globalAlpha = 1;
         ctx.fillStyle = col;
-        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.font = "bold 12px 'Courier New', monospace";
         ctx.textAlign = 'center';
         ctx.fillText(letter === 'X' ? 'AUTH' : letter, X + TILE / 2, Y + TILE / 2 + 4);
         ctx.textAlign = 'left';
@@ -256,8 +255,8 @@ export function draw(ctx, view) {
     ctx.fill();
     ctx.stroke();
     noGlow(ctx);
-    ctx.fillStyle = lit ? '#04080a' : DOOR_COLORS.X;
-    ctx.font = 'bold 10px ui-monospace, monospace';
+    ctx.fillStyle = lit ? C.ink : DOOR_COLORS.X;
+    ctx.font = "bold 10px 'Courier New', monospace";
     ctx.textAlign = 'center';
     ctx.fillText('SPC', cx, cy + 3);
     ctx.textAlign = 'left';
@@ -273,13 +272,13 @@ export function draw(ctx, view) {
     const Y = y * TILE;
     if (on) {
       glow(ctx, C.danger, 14);
-      ctx.fillStyle = 'rgba(255,77,77,0.85)';
+      ctx.fillStyle = 'rgba(226,59,46,0.85)';
       ctx.fillRect(X + TILE / 2 - 3, Y, 6, TILE);
       noGlow(ctx);
-      ctx.fillStyle = 'rgba(255,200,200,0.9)';
+      ctx.fillStyle = 'rgba(255,215,205,0.9)';
       ctx.fillRect(X + TILE / 2 - 1, Y, 2, TILE);
     } else {
-      ctx.fillStyle = `rgba(255,77,77,${soon ? 0.45 : 0.12})`;
+      ctx.fillStyle = `rgba(226,59,46,${soon ? 0.45 : 0.12})`;
       ctx.fillRect(X + TILE / 2 - 1, Y, 2, TILE);
     }
   }
@@ -290,7 +289,7 @@ export function draw(ctx, view) {
   // future paths of shadows (faint)
   for (const s of world.shadows) {
     const fr = s.rec.frames;
-    ctx.strokeStyle = 'rgba(95,230,255,0.22)';
+    ctx.strokeStyle = 'rgba(157,180,196,0.22)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let i = 0; i < fr.length; i += 3) {
@@ -299,7 +298,7 @@ export function draw(ctx, view) {
     }
     ctx.stroke();
     const last = fr[fr.length - 1];
-    ctx.strokeStyle = 'rgba(95,230,255,0.5)';
+    ctx.strokeStyle = 'rgba(157,180,196,0.5)';
     ctx.beginPath();
     ctx.arc(px(last.x), px(last.y), 14, 0, Math.PI * 2);
     ctx.setLineDash([3, 4]);
@@ -354,11 +353,11 @@ export function draw(ctx, view) {
     ctx.textAlign = 'center';
     ctx.fillStyle = m.color;
     glow(ctx, m.color, 18);
-    ctx.font = 'bold 30px ui-monospace, monospace';
+    ctx.font = "bold 30px 'Courier New', monospace";
     ctx.fillText(m.title, W / 2, H / 2 - 4);
     noGlow(ctx);
-    ctx.font = '14px ui-monospace, monospace';
-    ctx.fillStyle = '#c9ffd9';
+    ctx.font = "14px 'Courier New', monospace";
+    ctx.fillStyle = '#ebe3d0';
     ctx.fillText(m.sub, W / 2, H / 2 + 24);
     ctx.textAlign = 'left';
   }
