@@ -47,7 +47,7 @@ function mountTitle(root, app) {
   );
 
   root.append(
-    h('h1', { class: 'logo' }, 'TIME LOOP SHADOW'),
+    h('h1', { class: 'logo' }, h('img', { src: './logo.svg', alt: 'TIME LOOP SHADOW', class: 'logo-img' })),
     h(
       'p',
       { class: 'pitch' },
