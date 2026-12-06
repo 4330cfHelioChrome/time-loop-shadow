@@ -3557,9 +3557,9 @@ export const GENERATED = [
       10
      ]
     ],
-    "speed": 2,
-    "range": 4,
-    "fov": 70
+    "speed": 1.8,
+    "range": 3.5,
+    "fov": 60
    },
    {
     "path": [
@@ -3572,9 +3572,9 @@ export const GENERATED = [
       1
      ]
     ],
-    "speed": 2,
-    "range": 4,
-    "fov": 70
+    "speed": 1.8,
+    "range": 3.5,
+    "fov": 60
    },
    {
     "path": [
@@ -3587,9 +3587,9 @@ export const GENERATED = [
       10
      ]
     ],
-    "speed": 2,
-    "range": 4,
-    "fov": 70
+    "speed": 1.8,
+    "range": 3.5,
+    "fov": 60
    }
   ],
   "solution": [
@@ -3616,7 +3616,7 @@ export const GENERATED = [
    [
     [
      "until",
-     1
+     1.5
     ],
     [
      "goto",
