@@ -2,7 +2,7 @@
 // Random building layouts (rooms in a row, doors, laser curtains, auth vaults, patrol guards, pillars)
 // plus a plan. Every level is solved by the shared solver and must stay unsolvable if any shadow is dropped.
 import { writeFileSync } from 'node:fs';
-import { minimal, solve } from './solver.mjs';
+import { minimal, robustify, solve } from './solver.mjs';
 import { GENERATED } from '../src/levels-gen.js';
 
 const COUNT = Number(process.argv[2]) || 70;
@@ -279,6 +279,7 @@ function build(seed, difficulty, layout = 'row') {
 
 const taken = new Set(GENERATED.map((l) => l.name));
 const seen = new Set(GENERATED.map((l) => l.map.join('')));
+const MIN_TOL_FINAL = 8; // ticks (1/30 s) every shadow may run early or late and the level still wins
 const POOL = Math.round(COUNT * 2);
 const MIN_SCORE = 16; // the hand-made levels 20-30 score 15-28
 const pool = [];
@@ -296,8 +297,11 @@ while (pool.length < POOL && Date.now() - start < MAX_MS) {
   const mapKey = b.rows.join('');
   if (seen.has(mapKey)) continue;
   const def = { par: b.par, equip: {}, map: b.rows, guards: b.guards };
-  const runs = solve(def, b.plan, 700);
-  if (!runs) continue;
+  const first = solve(def, b.plan, 700, 5);
+  if (!first) continue;
+  const tuned = robustify(def, first, MIN_TOL_FINAL);
+  if (tuned.tol < MIN_TOL_FINAL) continue;
+  const runs = tuned.runs;
   if (minimal(def, runs).length) continue;
   seen.add(mapKey);
   pool.push({ layout, hint: b.hint, par: b.par, equip: {}, map: b.rows, guards: b.guards, solution: runs, score: b.score, seed });
