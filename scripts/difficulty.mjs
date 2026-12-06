@@ -57,7 +57,7 @@ const tail = rows.slice(9).sort((a, b) => a.score - b.score || a.id - b.id);
 const ordered = [...head, ...tail];
 console.log('new#  old#  name                par doors beams guards auth dist tol score');
 ordered.forEach((r, i) => console.log(`${String(i + 1).padStart(3)}  ${String(r.id).padStart(4)}  ${r.name.padEnd(20)}${r.par}   ${r.doors}     ${String(r.laserCols).padStart(2)}    ${r.guards}      ${r.auth}    ${String(r.dist).padStart(4)} ${String(r.tol).padStart(2)}  ${r.score}`));
-for (let c = 0; c < 10; c += 1) {
+for (let c = 0; c < Math.floor(ordered.length / 10); c += 1) {
   const part = ordered.slice(c * 10, c * 10 + 10);
   console.log(`levels ${c * 10 + 1}-${c * 10 + 10}: avg ${(part.reduce((n, r) => n + r.score, 0) / 10).toFixed(1)}  tol avg ${(part.reduce((n, r) => n + r.tol, 0) / 10).toFixed(1)}  par avg ${(part.reduce((n, r) => n + r.par, 0) / 10).toFixed(1)}`);
 }
