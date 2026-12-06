@@ -350,6 +350,7 @@ const BASE = [
 import { GENERATED } from './levels-gen.js';
 import { GENERATED2 } from './levels-gen2.js';
 import { ORDER_ALL } from './levels-order.js';
+import { TUNED } from './solutions-tuned.js';
 
 // Levels 11-30 are produced by scripts/gen-levels.mjs (maps + solver-verified solutions).
 const ORDER = [
@@ -365,7 +366,8 @@ const HAND = [
   }),
 ];
 // Levels 31+ come from scripts/gen-random.mjs, already sorted from easy to hard.
-export const LEVELS_UNSORTED = [...HAND, ...GENERATED2.map((l, i) => ({ ...l, id: HAND.length + 1 + i }))];
+// scripts/robustify.mjs re-times the scripted solutions so small timing mistakes still win.
+export const LEVELS_UNSORTED = [...HAND, ...GENERATED2.map((l, i) => ({ ...l, id: HAND.length + 1 + i }))].map((l) => (TUNED[l.name] ? { ...l, solution: TUNED[l.name] } : l));
 // scripts/difficulty.mjs --write sorts the levels after the tutorial by measured difficulty.
 const byName = new Map(LEVELS_UNSORTED.map((l) => [l.name, l]));
 export const LEVELS = ORDER_ALL.length === LEVELS_UNSORTED.length && ORDER_ALL.every((n) => byName.has(n)) ? ORDER_ALL.map((n, i) => ({ ...byName.get(n), id: i + 1 })) : LEVELS_UNSORTED;
