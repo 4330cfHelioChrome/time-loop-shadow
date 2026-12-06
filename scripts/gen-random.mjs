@@ -25,13 +25,13 @@ const NOUN = ['ARCHIVE', 'LEDGER', 'GALLERY', 'VAULT', 'LOBBY', 'STAIRWELL', 'CE
 
 const LETTERS = ['A', 'B', 'C'];
 
-function build(seed, difficulty) {
+function build(seed, difficulty, layout = 'row') {
   const R = rng(seed * 7919 + 13);
   const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
-  const pick = (arr) => arr[Math.floor(R() * arr.length)];
+  const fold = layout === 'fold';
   const g = Array.from({ length: 12 }, (_, y) => Array.from({ length: 20 }, (_, x) => (y === 0 || y === 11 || x === 0 || x === 19 ? '#' : '.')));
 
-  // --- separators between rooms
+  // --- separators between rooms (in travel order)
   const nDoors = ri(2, 3);
   const wantAuth = R() < 0.35 + difficulty * 0.3;
   const nLaser = ri(difficulty > 0.5 ? 1 : 0, difficulty > 0.7 ? 3 : 2);
@@ -40,7 +40,6 @@ function build(seed, difficulty) {
   for (let i = 0; i < nLaser; i += 1) seps.push({ type: R() < 0.55 ? 'laser2' : 'laser1' });
   if (R() < 0.3) seps.push({ type: 'gap' });
   if (wantAuth) seps.push({ type: 'auth' });
-  // shuffle, but keep letter order A,B,C along the building (door letters ascending), auth last-ish
   for (let i = seps.length - 1; i > 0; i -= 1) {
     const j = Math.floor(R() * (i + 1));
     [seps[i], seps[j]] = [seps[j], seps[i]];
@@ -54,65 +53,98 @@ function build(seed, difficulty) {
     const [a] = seps.splice(authIdx, 1);
     seps.push(a); // vault door usually guards the exit
   }
-
-  // --- column budget
-  const cost = (s) => (s.type === 'laser2' ? 4 : 1);
-  const used = seps.reduce((n, s) => n + cost(s), 0);
   const rooms = seps.length + 1;
-  const minW = (i) => (i === 0 || i === rooms - 1 ? 4 : 3);
-  let free = 18 - used - Array.from({ length: rooms }, (_, i) => minW(i)).reduce((a, b) => a + b, 0);
-  if (free < 0) return null;
-  const widths = Array.from({ length: rooms }, (_, i) => minW(i));
-  while (free > 0) {
-    widths[ri(0, rooms - 1)] += 1;
-    free -= 1;
+  const roomCols = new Array(rooms);
+  const roomY = new Array(rooms);
+  const reversed = new Array(rooms).fill(false);
+
+  // --- bands: one band for the classic layout, two stacked floors (a snake) for 'fold'
+  let bands;
+  let foldAt = -1;
+  if (fold) {
+    const cand = seps.map((s, i) => ({ s, i })).filter((c) => (c.s.type === 'door' || c.s.type === 'gap') && c.i > 0 && c.i < seps.length - 1);
+    if (!cand.length) return null;
+    foldAt = cand[ri(0, cand.length - 1)].i;
+    bands = [
+      { rooms: Array.from({ length: foldAt + 1 }, (_, i) => i), seps: Array.from({ length: foldAt }, (_, i) => i), y0: 1, y1: 4, reverse: false },
+      { rooms: Array.from({ length: rooms - foldAt - 1 }, (_, i) => foldAt + 1 + i), seps: Array.from({ length: seps.length - foldAt - 1 }, (_, i) => foldAt + 1 + i), y0: 6, y1: 10, reverse: true },
+    ];
+    for (let x = 1; x <= 18; x += 1) g[5][x] = '#';
+  } else {
+    bands = [{ rooms: Array.from({ length: rooms }, (_, i) => i), seps: Array.from({ length: seps.length }, (_, i) => i), y0: 1, y1: 10, reverse: false }];
   }
 
-  // --- lay the columns out
-  let x = 1;
-  const roomCols = [];
-  seps.forEach((s) => {
-    s.opening = ri(2, 9);
-  });
-  const sepCols = [];
-  for (let i = 0; i < rooms; i += 1) {
-    roomCols.push([x, x + widths[i] - 1]);
-    x += widths[i];
-    if (i < seps.length) {
-      const s = seps[i];
+  const cost = (s) => (s.type === 'laser2' ? 4 : 1);
+  const forbid = new Set();
+  const mark = (px, py) => forbid.add(`${px},${py}`);
+  for (const band of bands) {
+    const n = band.rooms.length;
+    const used = band.seps.reduce((m, i) => m + cost(seps[i]), 0);
+    const minW = (k) => (k === 0 || k === n - 1 ? 4 : 3);
+    let free = 18 - used - band.rooms.reduce((m, _, k) => m + minW(k), 0);
+    if (free < 0) return null;
+    const widths = band.rooms.map((_, k) => minW(k));
+    while (free > 0) {
+      widths[ri(0, n - 1)] += 1;
+      free -= 1;
+    }
+    // physical left-to-right order: rooms and separators interleaved (reversed for the return floor)
+    const seq = [];
+    band.rooms.forEach((r, k) => {
+      seq.push({ room: r, w: widths[k] });
+      if (k < n - 1) seq.push({ sep: band.seps[k] });
+    });
+    if (band.reverse) seq.reverse();
+    const H = band.y1 - band.y0 + 1;
+    let x = 1;
+    for (const it of seq) {
+      if (it.room !== undefined) {
+        roomCols[it.room] = [x, x + it.w - 1];
+        roomY[it.room] = [band.y0, band.y1];
+        reversed[it.room] = band.reverse;
+        x += it.w;
+        continue;
+      }
+      const s = seps[it.sep];
       s.x = x;
-      sepCols.push(x);
+      s.opening = H > 6 ? ri(band.y0 + 1, band.y1 - 1) : ri(band.y0, band.y1);
       if (s.type === 'laser2') {
-        for (let y = 1; y <= 10; y += 1) {
+        for (let y = band.y0; y <= band.y1; y += 1) {
           g[y][x] = 'l';
           g[y][x + 3] = 'm';
         }
         x += 4;
       } else if (s.type === 'laser1') {
-        for (let y = 1; y <= 10; y += 1) g[y][x] = R() < 0.5 ? 'l' : 'm';
-        // keep a single phase along the whole column
-        const c = g[1][x];
-        for (let y = 1; y <= 10; y += 1) g[y][x] = c;
+        const c = R() < 0.5 ? 'l' : 'm';
+        for (let y = band.y0; y <= band.y1; y += 1) g[y][x] = c;
         x += 1;
       } else {
-        for (let y = 1; y <= 10; y += 1) g[y][x] = '#';
+        for (let y = band.y0; y <= band.y1; y += 1) g[y][x] = '#';
         g[s.opening][x] = s.type === 'door' ? s.letter : s.type === 'auth' ? 'X' : '.';
         x += 1;
       }
+      for (let dx = -1; dx <= 4; dx += 1) for (let dy = -1; dy <= 1; dy += 1) mark(s.x + dx, s.opening + dy);
     }
   }
-  // laser2 inner floor belongs to the room-less strip: nothing to place there
+  if (fold) {
+    // the stairs: an opening in the wall between the floors, where both end rooms overlap
+    const [a0, a1] = roomCols[foldAt];
+    const [b0, b1] = roomCols[foldAt + 1];
+    const lo = Math.max(a0, b0);
+    const hi = Math.min(a1, b1);
+    if (hi < lo) return null;
+    const px = ri(lo, hi);
+    const s = seps[foldAt];
+    g[5][px] = s.type === 'door' ? s.letter : '.';
+    for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) mark(px + dx, 5 + dy);
+  }
 
-  const forbid = new Set();
-  const mark = (px, py) => forbid.add(`${px},${py}`);
-  seps.forEach((s) => {
-    for (let dx = -1; dx <= 4; dx += 1) for (let dy = -1; dy <= 1; dy += 1) mark(s.x + dx, s.opening + dy);
-  });
   const free_cell = (room) => {
     const [x0, x1] = roomCols[room];
+    const [y0, y1] = roomY[room];
     for (let t = 0; t < 40; t += 1) {
       const px = ri(x0, x1);
-      const py = ri(1, 10);
+      const py = ri(y0, y1);
       if (g[py][px] === '.' && !forbid.has(`${px},${py}`)) {
         mark(px, py);
         return [px, py];
@@ -124,7 +156,9 @@ function build(seed, difficulty) {
   // --- start and exit
   const s0 = free_cell(0);
   const [ex0, ex1] = roomCols[rooms - 1];
-  const e = [ex1, ri(2, 9)];
+  const [ey0, ey1] = roomY[rooms - 1];
+  const pad = ey1 - ey0 > 6 ? 1 : 0;
+  const e = [reversed[rooms - 1] ? ex0 : ex1, ri(ey0 + pad, ey1 - pad)];
   if (!s0) return null;
   g[s0[1]][s0[0]] = 'S';
   g[e[1]][e[0]] = 'E';
@@ -133,13 +167,11 @@ function build(seed, difficulty) {
   // --- plates (one per door), relay order by separator index
   const plan = [];
   const doorSeps = seps.map((s, i) => ({ s, i })).filter((d) => d.s.type === 'door');
-  const shadowsNeeded = [];
   for (const { s, i } of doorSeps) {
     const room = R() < 0.65 ? i : ri(0, i);
     const p = free_cell(room);
     if (!p) return null;
     g[p[1]][p[0]] = s.letter.toLowerCase();
-    shadowsNeeded.push(p);
     plan.push({ steps: [['to', p[0], p[1]], ['commit']] });
   }
 
@@ -163,14 +195,14 @@ function build(seed, difficulty) {
   }
   if (plan.length - 1 > 4) return null;
 
-  // --- closets: wall blocks attached to the top or bottom wall (never free-standing)
-  for (let room = 0; room < rooms; room += 1) {
+  // --- closets: wall blocks attached to the top or bottom wall (never free-standing), classic layout only
+  for (let room = 0; room < rooms && !fold; room += 1) {
     const [x0, x1] = roomCols[room];
     const width = x1 - x0 + 1;
     if (width < 5 || R() < 0.5) continue;
     const bw = ri(2, Math.min(4, width - 2));
     const bh = ri(2, 3);
-    const bx = R() < 0.5 ? x0 : x1 - bw + 1; // tucked into a corner of the room
+    const bx = R() < 0.5 ? x0 : x1 - bw + 1;
     const top = R() < 0.5;
     const by0 = top ? 1 : 10 - bh + 1;
     let ok = true;
@@ -179,20 +211,26 @@ function build(seed, difficulty) {
     for (let yy = by0; yy < by0 + bh; yy += 1) for (let xx = bx; xx < bx + bw; xx += 1) g[yy][xx] = '#';
   }
 
-  // --- guards
+  // --- guards: vertical patrols, or (on the wide floors) horizontal ones
   const guards = [];
   const nGuards = R() < 0.3 + difficulty * 0.5 ? ri(1, difficulty > 0.6 ? 3 : 2) : 0;
   for (let k = 0; k < nGuards; k += 1) {
     const room = ri(1, rooms - 1);
     const [x0, x1] = roomCols[room];
-    let gx = -1;
-    for (let t = 0; t < 12 && gx < 0; t += 1) {
-      const cx = ri(x0, x1);
-      if (Array.from({ length: 10 }, (_, y) => g[y + 1][cx]).every((c) => c === '.')) gx = cx;
+    const [y0, y1] = roomY[room];
+    const horizontal = fold && R() < 0.6;
+    let path = null;
+    for (let t = 0; t < 12 && !path; t += 1) {
+      if (horizontal) {
+        const gy = ri(y0, y1);
+        if (Array.from({ length: x1 - x0 + 1 }, (_, i) => g[gy][x0 + i]).every((c) => c === '.')) path = R() < 0.5 ? [[x0, gy], [x1, gy]] : [[x1, gy], [x0, gy]];
+      } else {
+        const gx = ri(x0, x1);
+        if (Array.from({ length: y1 - y0 + 1 }, (_, i) => g[y0 + i][gx]).every((c) => c === '.')) path = R() < 0.5 ? [[gx, y0], [gx, y1]] : [[gx, y1], [gx, y0]];
+      }
     }
-    if (gx < 0) continue;
-    const down = R() < 0.5;
-    guards.push({ path: down ? [[gx, 1], [gx, 10]] : [[gx, 10], [gx, 1]], speed: Number((1.7 + R() * 0.7).toFixed(1)), range: Number((3.5 + R() * 1.5).toFixed(1)), fov: ri(55, 80) });
+    if (!path) continue;
+    guards.push({ path, speed: Number((1.7 + R() * 0.7).toFixed(1)), range: Number((3.5 + R() * 1.5).toFixed(1)), fov: ri(55, 80) });
   }
 
   const rows = g.map((r) => r.join(''));
@@ -210,13 +248,12 @@ function build(seed, difficulty) {
   const hint = feats.map((f) => hintParts[f]).join(' ') || 'Find the way out.';
   const laserCols = seps.reduce((n, s) => n + (s.type === 'laser2' ? 2 : s.type === 'laser1' ? 1 : 0), 0);
   const score = plan.length * 3 + laserCols * 1.5 + guards.length * 4 + (authIdx >= 0 ? 4 : 0);
-  void shadowsNeeded;
   return { rows, plan, guards, hint, score, par: plan.length - 1 };
 }
 
 const taken = new Set(GENERATED.map((l) => l.name));
 const seen = new Set(GENERATED.map((l) => l.map.join('')));
-const POOL = COUNT * 2;
+const POOL = Math.round(COUNT * 2);
 const MIN_SCORE = 16; // the hand-made levels 20-30 score 15-28
 const pool = [];
 const start = Date.now();
@@ -226,7 +263,8 @@ while (pool.length < POOL && Date.now() - start < MAX_MS) {
   seed += 1;
   attempts += 1;
   const difficulty = (seed % 10) / 10;
-  const b = build(seed, difficulty);
+  const layout = Math.floor(seed / 10) % 2 === 0 ? 'fold' : 'row';
+  const b = build(seed, difficulty, layout);
   if (!b || b.score < MIN_SCORE) continue;
   const mapKey = b.rows.join('');
   if (seen.has(mapKey)) continue;
@@ -235,7 +273,7 @@ while (pool.length < POOL && Date.now() - start < MAX_MS) {
   if (!runs) continue;
   if (minimal(def, runs).length) continue;
   seen.add(mapKey);
-  pool.push({ hint: b.hint, par: b.par, equip: {}, map: b.rows, guards: b.guards, solution: runs, score: b.score, seed });
+  pool.push({ layout, hint: b.hint, par: b.par, equip: {}, map: b.rows, guards: b.guards, solution: runs, score: b.score, seed });
   if (pool.length % 10 === 0) console.log(`pool ${pool.length}/${POOL} (seed ${seed}, ${attempts} attempts)`);
 }
 pool.sort((a, c) => a.score - c.score || a.seed - c.seed);
@@ -255,5 +293,5 @@ for (let i = 0; i < COUNT && pool.length; i += 1) {
   out.push({ ...l, name });
 }
 console.log('scores', out.map((l) => Math.round(l.score)).join(' '));
-writeFileSync(new URL('../src/levels-gen2.js', import.meta.url), `// Generated by scripts/gen-random.mjs. Do not edit by hand.\nexport const GENERATED2 = ${JSON.stringify(out.map(({ seed: _s, ...l }) => l))};\n`);
+writeFileSync(new URL('../src/levels-gen2.js', import.meta.url), `// Generated by scripts/gen-random.mjs. Do not edit by hand.\nexport const GENERATED2 = ${JSON.stringify(out.map(({ seed: _s, layout: _l, ...l }) => l))};\n`);
 console.log('done', out.length, 'levels from a pool of', pool.length, 'in', attempts, 'attempts');
