@@ -69,6 +69,7 @@ function mountTitle(root, app) {
   const bg = h('canvas', { class: 'home-bg', 'aria-hidden': 'true' });
   root.append(
     bg,
+    h('div', { class: 'home-shade' }),
     h(
       'section',
       { class: 'home' },
