@@ -1,6 +1,6 @@
 // Canvas drawing. The building (floors, walls, windows, rugs, lamps) is painted once per
 // level into an offscreen canvas; every frame only draws the live things on top.
-import { ANCHOR_TICKS, FREEZE_TICKS, LASER_HALF, LOOP_TICKS, TICK_RATE } from './sim.js';
+import { FREEZE_TICKS, LASER_HALF, LOOP_TICKS, TICK_RATE } from './sim.js';
 
 export const TILE = 40;
 export const COLS = 20;
@@ -96,24 +96,29 @@ function floorCell(g, x, y, style) {
   }
 }
 
+// Walls are one continuous plaster mass: no per-tile borders, only a lit rim and a dark
+// skirting along the sides that face a room.
 function wallCell(g, level, x, y) {
   const X = x * TILE;
   const Y = y * TILE;
-  g.fillStyle = '#16130f';
+  g.fillStyle = '#51493c';
   g.fillRect(X, Y, TILE, TILE);
-  // plaster cap: lit from the top-left
-  g.fillStyle = '#3b352c';
-  g.fillRect(X + 2, Y + 2, TILE - 4, TILE - 4);
-  g.fillStyle = 'rgba(255,240,210,0.16)';
-  g.fillRect(X + 2, Y + 2, TILE - 4, 2);
-  g.fillRect(X + 2, Y + 2, 2, TILE - 4);
-  g.fillStyle = 'rgba(0,0,0,0.35)';
-  g.fillRect(X + 2, Y + TILE - 4, TILE - 4, 2);
-  g.fillRect(X + TILE - 4, Y + 2, 2, TILE - 4);
-  for (let i = 0; i < 6; i += 1) {
-    g.fillStyle = `rgba(0,0,0,${0.06 + rnd(x, y, i) * 0.1})`;
-    g.fillRect(X + 4 + Math.floor(rnd(x, y, 20 + i) * 30), Y + 4 + Math.floor(rnd(x, y, 40 + i) * 30), 4, 1);
+  for (let i = 0; i < 5; i += 1) {
+    g.fillStyle = `rgba(0,0,0,${0.05 + rnd(x, y, i) * 0.08})`;
+    g.fillRect(X + Math.floor(rnd(x, y, 20 + i) * 34), Y + Math.floor(rnd(x, y, 40 + i) * 36), 6, 1);
   }
+  const open = (dx, dy) => !isWall(level, x + dx, y + dy);
+  g.fillStyle = '#14110e';
+  if (open(0, -1)) g.fillRect(X, Y, TILE, 4);
+  if (open(0, 1)) g.fillRect(X, Y + TILE - 4, TILE, 4);
+  if (open(-1, 0)) g.fillRect(X, Y, 4, TILE);
+  if (open(1, 0)) g.fillRect(X + TILE - 4, Y, 4, TILE);
+  g.fillStyle = 'rgba(255,240,210,0.2)';
+  if (open(0, -1)) g.fillRect(X, Y + 4, TILE, 2);
+  if (open(-1, 0)) g.fillRect(X + 4, Y, 2, TILE);
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  if (open(0, 1)) g.fillRect(X, Y + TILE - 6, TILE, 2);
+  if (open(1, 0)) g.fillRect(X + TILE - 6, Y, 2, TILE);
 }
 
 // things mounted on walls that face a room: windows, bookshelves, a framed picture
@@ -416,7 +421,7 @@ function drawExit(ctx, level, time) {
 }
 
 function drawPlate(ctx, pl) {
-  const on = pl.occupied || pl.hold > 0;
+  const on = pl.occupied;
   const col = DOOR_COLORS[pl.letter];
   const X = pl.x * TILE;
   const Y = pl.y * TILE;
@@ -448,14 +453,6 @@ function drawPlate(ctx, pl) {
   ctx.textAlign = 'center';
   ctx.fillText(pl.letter, X + TILE / 2, Y + TILE / 2 + 3);
   ctx.textAlign = 'left';
-  if (pl.anchored) {
-    const k = pl.occupied ? 1 : pl.hold / ANCHOR_TICKS;
-    ctx.strokeStyle = C.shadow;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(X + TILE / 2, Y + TILE / 2, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
-    ctx.stroke();
-  }
 }
 
 function drawDoor(ctx, level, letter, cells, open) {
@@ -466,7 +463,7 @@ function drawDoor(ctx, level, letter, cells, open) {
     const vertical = isWall(level, x, y - 1) && isWall(level, x, y + 1) ? false : true; // slab runs along the corridor
     void vertical;
     // frame
-    ctx.fillStyle = '#26221d';
+    ctx.fillStyle = '#14110e';
     ctx.fillRect(X, Y, TILE, TILE);
     if (open) {
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
