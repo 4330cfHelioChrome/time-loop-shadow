@@ -8,7 +8,7 @@
 // `solution` is only used by `npm run check`: every run but the last is committed as a shadow,
 // the last run must reach the exit. Steps: goto x y | wait s | until s | press kind | commit.
 
-export const LEVELS = [
+const BASE = [
   {
     id: 1,
     name: 'FIRST SHADOW',
@@ -345,4 +345,20 @@ export const LEVELS = [
       ],
     ],
   },
+];
+
+import { GENERATED } from './levels-gen.js';
+
+// Levels 11-30 are produced by scripts/gen-levels.mjs (maps + solver-verified solutions).
+const ORDER = [
+  'TAILWIND', 'SWITCHBACK', 'LASER ALLEY', 'THE LONG BLINK', 'TWO SENTRIES', 'CROSSED WIRES', 'ELEVATOR', 'DROP SHAFT', 'PICKET FENCE', 'SAFE PASSAGE',
+  'CATWALK', 'QUIET WING', 'SPLIT SECOND', 'FLOORS', 'TRIPLE LOCK', 'HIGH BEAMS', 'DEEP COVER', 'BLACK SITE', 'GRAND CENTRAL', 'THE LAST LOOP',
+];
+const HINTS = { 'THE LAST LOOP': 'Every gadget at once: plates, beams, a patrolled hall and two terminals for the vault door. Take your time: you have all 30 seconds and three shadows.' };
+export const LEVELS = [
+  ...BASE,
+  ...ORDER.map((name, i) => {
+    const l = GENERATED.find((g) => g.name === name);
+    return { ...l, id: BASE.length + 1 + i, hint: HINTS[name] || l.hint };
+  }),
 ];
