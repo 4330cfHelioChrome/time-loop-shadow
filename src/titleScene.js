@@ -63,9 +63,12 @@ export function startTitleScene(canvas) {
     ctx.save();
     ctx.translate(x * TILE, y * TILE);
     ctx.globalAlpha = a;
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    const sg = ctx.createRadialGradient(5, 7, 2, 5, 7, 17);
+    sg.addColorStop(0, 'rgba(0,0,0,0.55)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.ellipse(3, 4, 13, 11, 0, 0, Math.PI * 2);
+    ctx.arc(5, 7, 17, 0, Math.PI * 2);
     ctx.fill();
     ctx.rotate(dir);
     ctx.fillStyle = coat;
