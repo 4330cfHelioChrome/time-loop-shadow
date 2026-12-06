@@ -1,1 +1,39 @@
-# time-loop-shadow
+# Time Loop Shadow
+
+Web puzzle game (Vite + vanilla JS, canvas). Infiltrate a facility in a repeating 30 second loop: every run you commit becomes a shadow that repeats your moves, so you can hold plates, press auth points at the same instant, and slip past guards with your past selves.
+
+## Run
+
+```bash
+npm install     # first time only
+npm run dev     # dev server (http://localhost:5173)
+npm run build   # production files in dist/
+npm run check   # plays every level's scripted solution headlessly, and checks that shortcuts fail
+```
+
+## Controls
+
+WASD / arrows move, SPACE press an auth point, Q Time Distorter, E Shadow Anchor (on a plate), F commit the loop, R restart the level, ESC menu.
+
+## Files
+
+| Path | What it does |
+|---|---|
+| `src/sim.js` | Deterministic loop simulation (no DOM). Replays recorded shadows tick by tick. |
+| `src/levels.js` | The six levels as ASCII maps, plus scripted solutions for the checker. |
+| `src/render.js` | Canvas drawing. |
+| `src/game.js` | Play screen: input, loop handling, HUD. |
+| `src/main.js` | Title screen and level select. |
+| `scripts/check-levels.mjs` | Level checker used by `npm run check`. |
+
+## Rules (from the design document)
+
+- Loop is exactly 30 s. Up to 4 shadows; the oldest is dropped when a 5th is recorded.
+- A shadow spotted by a guard, or blocked by a barrier, is a PARADOX: the run fails (shadows are kept).
+- Laser Detection Grid contact fails the run AND wipes all shadows.
+- Time Distorter: guards are blind for 3 s (once per loop, per agent).
+- Shadow Anchor: a plate stays pressed 5 s after the agent leaves it.
+- Simultaneous Auth Sensor: the vault opens only when all auth points were pressed within 1 s.
+- Shadows stay where their run ended (so a shadow can hold a plate until the loop ends).
+
+Not in this version: 2-player co-op.
