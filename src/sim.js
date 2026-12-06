@@ -11,12 +11,11 @@ export const MAX_SHADOWS = 4;
 export const SPEED = 4.5; // tiles per second
 export const RADIUS = 0.3;
 export const FREEZE_TICKS = 3 * TICK_RATE; // Time Distorter
-export const ANCHOR_TICKS = 5 * TICK_RATE; // Shadow Anchor keeps a plate pressed this long after leaving
 export const AUTH_WINDOW = TICK_RATE; // all auth points must be lit within 1 second
 export const LASER_HALF = Math.round(1.5 * TICK_RATE); // blinking lasers switch every 1.5 s
 
 // bits stored per recorded tick
-export const BIT = { interact: 1, distorter: 2, anchor: 4 };
+export const BIT = { interact: 1, distorter: 2 };
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -57,10 +56,9 @@ export class World {
     this.t = 0;
     this.over = null; // { type, text, agent? }
     this.events = []; // for sound and particles; cleared by the caller each tick
-    this.player = { x: level.start.x, y: level.start.y, used: { distorter: false, anchor: false }, dir: 0 };
+    this.player = { x: level.start.x, y: level.start.y, used: { distorter: false }, dir: 0 };
     this.shadows = shadows.map((rec) => ({ rec, x: rec.frames[0].x, y: rec.frames[0].y, used: {} }));
-    this.plates = level.plates.map((p) => ({ ...p, occupied: false, hold: 0, anchored: false }));
-    this.anchors = [];
+    this.plates = level.plates.map((p) => ({ ...p, occupied: false }));
     this.openDoors = new Set();
     this.authLit = level.auth.map(() => -9999);
     this.authUnlocked = false;
@@ -190,7 +188,7 @@ export class World {
   }
 
   // ------------------------------------------------------------------ one tick
-  /** input = { dx, dy, interact, distorter, anchor }. Returns the world (this.over is set when the loop ends). */
+  /** input = { dx, dy, interact, distorter }. Returns the world (this.over is set when the loop ends). */
   step(input = {}) {
     if (this.over) return this;
     const t = this.t;
@@ -199,14 +197,13 @@ export class World {
     // 1. plates, doors and the auth lock from where agents stood last tick
     const everyone = this.agents().map((a) => a.ref);
     for (const pl of this.plates) {
-      const was = pl.occupied || pl.hold > 0;
+      const was = pl.occupied;
       pl.occupied = everyone.some((a) => Math.floor(a.x) === pl.x && Math.floor(a.y) === pl.y);
-      if (pl.anchored) pl.hold = pl.occupied ? ANCHOR_TICKS : Math.max(0, pl.hold - 1);
-      const now = pl.occupied || pl.hold > 0;
+      const now = pl.occupied;
       if (now !== was) this.events.push({ kind: now ? 'plateOn' : 'plateOff', x: pl.x, y: pl.y });
     }
     const before = this.openDoors.size;
-    this.openDoors = new Set(this.plates.filter((p) => p.occupied || p.hold > 0).map((p) => p.letter));
+    this.openDoors = new Set(this.plates.filter((p) => p.occupied).map((p) => p.letter));
     if (this.openDoors.size !== before) this.events.push({ kind: 'door' });
 
     // 2. guards
@@ -214,7 +211,7 @@ export class World {
 
     // 3. movement: the player is live, shadows replay their recording
     this.movePlayer(input.dx || 0, input.dy || 0);
-    const actions = [{ ref: this.player, bits: (input.interact ? 1 : 0) | (input.distorter ? 2 : 0) | (input.anchor ? 4 : 0) }];
+    const actions = [{ ref: this.player, bits: (input.interact ? 1 : 0) | (input.distorter ? 2 : 0) }];
     for (const s of this.shadows) {
       const f = s.rec.frames[Math.min(t, s.rec.frames.length - 1)];
       s.x = f.x;
@@ -236,16 +233,6 @@ export class World {
         ref.used.distorter = true;
         for (const g of this.guards) g.frozen = FREEZE_TICKS;
         this.events.push({ kind: 'freeze', x: ref.x, y: ref.y });
-      }
-      if (bits & BIT.anchor && this.equip.anchor && !ref.used.anchor) {
-        const pl = this.plates.find((p) => Math.floor(ref.x) === p.x && Math.floor(ref.y) === p.y);
-        if (pl) {
-          ref.used.anchor = true;
-          pl.anchored = true;
-          pl.hold = ANCHOR_TICKS;
-          this.anchors.push({ x: pl.x, y: pl.y });
-          this.events.push({ kind: 'anchor', x: pl.x, y: pl.y });
-        }
       }
     }
     if (this.level.auth.length && !this.authUnlocked) {

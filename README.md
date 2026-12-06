@@ -15,14 +15,14 @@ npm run check   # plays every level's scripted solution headlessly, and checks t
 
 ## Controls
 
-WASD / arrows move, SPACE press an auth point, Q Time Distorter, E Shadow Anchor (on a plate), F commit the loop, R restart the level, ESC menu.
+WASD / arrows move, SPACE press an auth point, Q Time Distorter, F commit the loop, R restart the level, ESC menu.
 
 ## Files
 
 | Path | What it does |
 |---|---|
 | `src/sim.js` | Deterministic loop simulation (no DOM). Replays recorded shadows tick by tick. |
-| `src/levels.js` | The six levels as ASCII maps, plus scripted solutions for the checker. |
+| `src/levels.js` | The ten levels as ASCII maps, plus scripted solutions for the checker. |
 | `src/render.js` | Canvas drawing. |
 | `src/game.js` | Play screen: input, loop handling, HUD. |
 | `src/main.js` | Title screen and level select. |
@@ -33,8 +33,7 @@ WASD / arrows move, SPACE press an auth point, Q Time Distorter, E Shadow Anchor
 - Loop is exactly 30 s. Up to 4 shadows; the oldest is dropped when a 5th is recorded.
 - A shadow spotted by a guard, or blocked by a barrier, is a PARADOX: the run fails (shadows are kept).
 - Laser Detection Grid contact fails the run AND wipes all shadows.
-- Time Distorter: guards are blind for 3 s (once per loop, per agent).
-- Shadow Anchor: a plate stays pressed 5 s after the agent leaves it.
+- Time Distorter: guards are blind for 3 s (once per loop, per agent: shadows can trigger it too, and a new blackout restarts the 3 s).
 - Simultaneous Auth Sensor: the vault opens only when all auth points were pressed within 1 s.
 - Shadows stay where their run ended (so a shadow can hold a plate until the loop ends).
 
