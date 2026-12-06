@@ -16,7 +16,8 @@ const C = {
   ink: '#0b0a09',
 };
 const DOOR_COLORS = { A: '#d9a441', B: '#b58ad6', C: '#e0707f', X: '#9db4c4' };
-const MONO = "'Courier New', monospace";
+import { L } from './i18n.js';
+const MONO = "'Courier New', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', monospace";
 
 const px = (v) => v * TILE;
 const rnd = (x, y, k = 0) => {
@@ -394,7 +395,7 @@ function drawGuard(ctx, g) {
     ctx.fillStyle = C.shadow;
     ctx.font = `bold 11px ${MONO}`;
     ctx.textAlign = 'center';
-    ctx.fillText(`BLIND ${(g.frozen / TICK_RATE).toFixed(1)}s`, px(g.x), px(g.y) - 20);
+    ctx.fillText(`${L('BLIND', '교란')} ${(g.frozen / TICK_RATE).toFixed(1)}s`, px(g.x), px(g.y) - 20);
     ctx.textAlign = 'left';
   }
 }
