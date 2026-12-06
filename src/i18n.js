@@ -19,17 +19,17 @@ export const L = (en, ko) => (lang === 'ko' ? ko : en);
 const ADJ = {
   COLD: '차가운', SILENT: '고요한', GILDED: '금빛', HOLLOW: '텅 빈', PAPER: '종이', VELVET: '벨벳', IRON: '강철', MIDNIGHT: '자정의', BROKEN: '부서진', QUIET: '조용한',
   CRIMSON: '진홍빛', GLASS: '유리', FADED: '빛바랜', LONELY: '외딴', SECOND: '두 번째', LAST: '마지막', HIDDEN: '숨겨진', BLUE: '푸른', SMOKY: '연기 낀', RAINY: '비 오는',
-  NARROW: '좁은', EMPTY: '빈', WINDING: '굽은', DISTANT: '먼', BITTER: '쓰라린', SLOW: '느린', PALE: '창백한', STOLEN: '훔친', FALSE: '가짜', NIGHT: '야간',
+  NARROW: '좁은', EMPTY: '빈', WINDING: '구불구불한', DISTANT: '먼', BITTER: '매서운', SLOW: '더딘', PALE: '창백한', STOLEN: '빼앗긴', FALSE: '가짜', NIGHT: '야간',
 };
 const NOUN = {
   ARCHIVE: '기록 보관소', LEDGER: '장부실', GALLERY: '화랑', VAULT: '금고', LOBBY: '로비', STAIRWELL: '계단실', CELLAR: '지하 저장고', ATRIUM: '아트리움', LIBRARY: '도서관', OFFICE: '사무실',
-  BALCONY: '발코니', CORRIDOR: '복도', SAFE: '금고실', ROOFTOP: '옥상', PARLOR: '응접실', CLOAKROOM: '보관실', WAREHOUSE: '창고', ELEVATOR: '엘리베이터', COURTYARD: '안뜰', STUDY: '서재',
-  BANK: '은행', HOTEL: '호텔', MUSEUM: '박물관', LAB: '연구소', DEPOT: '차고', CASINO: '카지노', TUNNEL: '터널', THEATER: '극장', EMBASSY: '대사관', PENTHOUSE: '펜트하우스',
+  BALCONY: '발코니', CORRIDOR: '복도', SAFE: '금고실', ROOFTOP: '옥상', PARLOR: '응접실', CLOAKROOM: '휴대품 보관소', WAREHOUSE: '창고', ELEVATOR: '엘리베이터', COURTYARD: '안뜰', STUDY: '서재',
+  BANK: '은행', HOTEL: '호텔', MUSEUM: '박물관', LAB: '연구소', DEPOT: '집하장', CASINO: '카지노', TUNNEL: '터널', THEATER: '극장', EMBASSY: '대사관', PENTHOUSE: '펜트하우스',
 };
 const NAMES = {
   'FIRST SHADOW': '첫 번째 그림자', 'BLIND SPOT': '사각지대', 'THREE IS A CROWD': '셋은 많다', RELAY: '이어달리기', BLINK: '깜빡임', SIMULTANEOUS: '동시 작동', 'NIGHT SHIFT': '야간 근무',
-  CROSSFIRE: '십자포화', 'DOUBLE EXPOSURE': '이중 노출', 'GRAND HEIST': '대형 강탈', TAILWIND: '뒷바람', SWITCHBACK: '지그재그', 'LASER ALLEY': '레이저 골목', 'THE LONG BLINK': '긴 깜빡임',
-  'TWO SENTRIES': '두 명의 보초', 'CROSSED WIRES': '엇갈린 선', ELEVATOR: '엘리베이터', 'DROP SHAFT': '수직 통로', 'PICKET FENCE': '말뚝 울타리', 'SAFE PASSAGE': '안전 통로', CATWALK: '캣워크',
+  CROSSFIRE: '십자포화', 'DOUBLE EXPOSURE': '이중 노출', 'GRAND HEIST': '대규모 강탈', TAILWIND: '순풍', SWITCHBACK: '지그재그', 'LASER ALLEY': '레이저 골목', 'THE LONG BLINK': '긴 깜빡임',
+  'TWO SENTRIES': '두 명의 보초', 'CROSSED WIRES': '엇갈린 선', ELEVATOR: '엘리베이터', 'DROP SHAFT': '낙하 통로', 'PICKET FENCE': '말뚝 울타리', 'SAFE PASSAGE': '안전 통로', CATWALK: '캣워크',
   'QUIET WING': '조용한 별관', 'SPLIT SECOND': '찰나', FLOORS: '층층이', 'TRIPLE LOCK': '삼중 잠금', 'HIGH BEAMS': '상향등', 'DEEP COVER': '위장 잠입', 'BLACK SITE': '비밀 시설',
   'GRAND CENTRAL': '중앙 홀', 'THE LAST LOOP': '마지막 루프',
 };
@@ -104,6 +104,8 @@ const HINTS = {
     '모든 장치가 한꺼번에. 판, 빔, 순찰 홀, 금고용 단말기 둘. 서두르지 마라. 30초 전부와 그림자 넷이 있다.',
   'Every gadget at once: plates, beams, a patrolled hall and two terminals for the vault. Take your time: you have all 30 seconds and three shadows.':
     '모든 장치가 한꺼번에. 판, 빔, 순찰 홀, 금고용 단말기 둘. 서두르지 마라. 30초 전부와 그림자 셋이 있다.',
+  'Every gadget at once: plates, beams, a patrolled hall and two terminals for the vault door. Take your time: you have all 30 seconds and three shadows.':
+    '모든 장치가 한꺼번에. 판, 빔, 순찰 홀, 금고 문용 단말기 둘. 서두르지 마라. 30초 전부와 그림자 셋이 있다.',
   'Plates open the doors, but a plate can sit behind another door: record the shadows in the right order.': '판이 문을 열지만 판이 다른 문 뒤에 있을 수 있다. 그림자를 올바른 순서로 기록하라.',
   'Cross laser curtains only while they are dark, and repeat the same crossing with every shadow.': '레이저 장막은 꺼져 있을 때만 건너고, 그림자마다 같은 방식으로 건너라.',
   'Patrolling guards see shadows too: find a gap that is safe for each run.': '순찰 경비는 그림자도 본다. 매 달리기마다 안전한 틈을 찾아라.',
