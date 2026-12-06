@@ -210,9 +210,9 @@ const specs = [];
     hint: 'Three guards share the long hall. Look for the moment all three are facing away; shadows repeat the same gap.',
     map: out(g),
     guards: [
-      { path: [[9, 1], [9, 10]], speed: 2, range: 4, fov: 70 },
-      { path: [[11, 10], [11, 1]], speed: 2, range: 4, fov: 70 },
-      { path: [[13, 1], [13, 10]], speed: 2, range: 4, fov: 70 },
+      { path: [[9, 1], [9, 10]], speed: 1.8, range: 3.5, fov: 60 },
+      { path: [[11, 10], [11, 1]], speed: 1.8, range: 3.5, fov: 60 },
+      { path: [[13, 1], [13, 10]], speed: 1.8, range: 3.5, fov: 60 },
     ],
     plan: [run(['to', 2, 2], ['commit']), run(['to', 13, 9], ['commit']), run(['to', 18, 5])],
   });
