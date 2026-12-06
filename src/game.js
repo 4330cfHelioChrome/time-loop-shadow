@@ -8,11 +8,11 @@ import { loadProgress, saveStars } from './storage.js';
 
 const STEP = 1 / TICK_RATE;
 const MSG = {
-  commit: { color: '#5fe6ff', title: 'LOOP COMMITTED' },
-  time: { color: '#5fe6ff', title: 'LOOP END' },
-  spotted: { color: '#ff4d4d', title: 'SPOTTED' },
-  paradox: { color: '#c77dff', title: 'PARADOX' },
-  laser: { color: '#ff4d4d', title: 'LASER BREACH' },
+  commit: { color: '#9db4c4', title: 'LOOP COMMITTED' },
+  time: { color: '#9db4c4', title: 'LOOP END' },
+  spotted: { color: '#e23b2e', title: 'SPOTTED' },
+  paradox: { color: '#b58ad6', title: 'PARADOX' },
+  laser: { color: '#e23b2e', title: 'LASER BREACH' },
 };
 
 export const starsFor = (shadowsUsed, par) => (shadowsUsed <= par ? 3 : shadowsUsed <= par + 1 ? 2 : 1);
@@ -222,22 +222,22 @@ export function mountGame(root, app, levelIndex) {
       const cy = ev.y !== undefined ? ev.y * TILE + TILE / 2 : 0;
       if (ev.kind === 'plateOn') {
         sfx.plate();
-        burst(cx, cy, '#7dffa3', 10);
-      } else if (ev.kind === 'plateOff') burst(cx, cy, '#3f8a58', 5);
+        burst(cx, cy, '#f4ecd8', 10);
+      } else if (ev.kind === 'plateOff') burst(cx, cy, '#8b8272', 5);
       else if (ev.kind === 'door') sfx.door();
       else if (ev.kind === 'freeze') {
         sfx.freeze();
-        fx.rings.push({ x: ev.x * TILE, y: ev.y * TILE, radius: 10, life: 0.8, max: 0.8, color: '#5fe6ff' });
+        fx.rings.push({ x: ev.x * TILE, y: ev.y * TILE, radius: 10, life: 0.8, max: 0.8, color: '#9db4c4' });
       } else if (ev.kind === 'auth') {
         sfx.auth();
-        burst(cx, cy, '#5fe6ff', 10);
+        burst(cx, cy, '#9db4c4', 10);
       } else if (ev.kind === 'authOk') {
         sfx.authOk();
         flash = 0.25;
         flashColor = '95,230,255';
       } else if (ev.kind === 'anchor') {
         sfx.anchor();
-        fx.rings.push({ x: cx, y: cy, radius: 8, life: 0.6, max: 0.6, color: '#5fe6ff' });
+        fx.rings.push({ x: cx, y: cy, radius: 8, life: 0.6, max: 0.6, color: '#9db4c4' });
       }
     }
   }
