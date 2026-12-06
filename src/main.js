@@ -2,6 +2,7 @@ import './style.css';
 import { clear, h } from './dom.js';
 import { LEVELS } from './levels.js';
 import { mountGame } from './game.js';
+import { startTitleScene } from './titleScene.js';
 import { isMuted, setMuted, sfx } from './audio.js';
 import { loadProgress, resetProgress } from './storage.js';
 
@@ -20,72 +21,77 @@ function mountTitle(root, app) {
   });
   soundBtn.textContent = isMuted() ? 'SOUND: OFF' : 'SOUND: ON';
 
-  const grid = h(
-    'div',
-    { class: 'levels' },
-    ...LEVELS.map((l, i) => {
-      const s = progress.stars[l.id] || 0;
-      const tags = [l.equip.distorter ? 'DISTORTER' : '', l.equip.anchor ? 'ANCHOR' : '', Object.keys(parseTags(l)).join(' ')]
-        .filter(Boolean)
-        .join(' / ');
-      return h(
-        'button',
-        {
-          class: 'level',
-          onclick: () => {
-            sfx.click();
-            app.level = i;
-            app.go('game');
-          },
+  const rows = LEVELS.map((l, i) => {
+    const s = progress.stars[l.id] || 0;
+    const tags = [l.equip.distorter ? 'DISTORTER' : '', l.equip.anchor ? 'ANCHOR' : '', Object.keys(parseTags(l)).join(' ')]
+      .filter(Boolean)
+      .join(' / ');
+    return h(
+      'button',
+      {
+        class: `file${s ? ' done' : ''}`,
+        onclick: () => {
+          sfx.click();
+          app.level = i;
+          app.go('game');
         },
-        h('span', { class: 'num' }, String(l.id).padStart(2, '0')),
-        h('strong', {}, l.name),
-        h('span', { class: 'dim' }, tags || 'plates and doors'),
-        h('span', { class: s ? 'stars' : 'dim' }, s ? '★'.repeat(s) + '☆'.repeat(3 - s) : 'not cleared'),
-      );
-    }),
-  );
+      },
+      h('span', { class: 'fno' }, `FILE ${String(l.id).padStart(2, '0')}`),
+      h('span', { class: 'fname' }, l.name),
+      h('span', { class: 'ftag' }, tags || 'plates / doors'),
+      s ? h('span', { class: 'stamp' }, `CLEARED ${'★'.repeat(s)}`) : h('span', { class: 'redact' }),
+    );
+  });
 
+  const bg = h('canvas', { class: 'home-bg', 'aria-hidden': 'true' });
   root.append(
-    h('h1', { class: 'logo' }, h('img', { src: './logo.svg', alt: 'TIME LOOP SHADOW', class: 'logo-img' })),
+    bg,
     h(
-      'p',
-      { class: 'pitch' },
-      'Break into the facility in a 30 second loop. Every run you commit becomes a SHADOW that repeats your moves exactly. ',
-      'Hold plates, press buttons at the same instant, and slip past guards with your own past selves. ',
-      'If a shadow is spotted or blocked, the timeline collapses.',
-    ),
-    h(
-      'div',
-      { class: 'btn-row' },
+      'section',
+      { class: 'home' },
       h(
-        'button',
-        {
-          class: 'btn primary',
-          onclick: () => {
-            sfx.click();
-            app.level = firstOpen < 0 ? 0 : firstOpen;
-            app.go('game');
-          },
-        },
-        firstOpen <= 0 ? '> START' : '> CONTINUE',
+        'div',
+        { class: 'home-left' },
+        h('div', { class: 'kicker' }, 'CASE Nº 0630 // 30-SECOND LOOP'),
+        h('h1', { class: 'home-title' }, h('span', {}, 'TIME'), h('span', {}, 'LOOP'), h('span', { class: 'red' }, 'SHADOW')),
+        h(
+          'p',
+          { class: 'pitch' },
+          'Every run you commit becomes a shadow that repeats your moves. Hold plates, press buttons together, slip past the light with your own past selves. If a shadow is seen, the timeline collapses.',
+        ),
+        h(
+          'div',
+          { class: 'btn-row' },
+          h(
+            'button',
+            {
+              class: 'btn primary',
+              onclick: () => {
+                sfx.click();
+                app.level = firstOpen < 0 ? 0 : firstOpen;
+                app.go('game');
+              },
+            },
+            firstOpen <= 0 ? 'Begin operation' : 'Resume operation',
+          ),
+          soundBtn,
+          h(
+            'button',
+            {
+              class: 'btn small',
+              onclick: () => {
+                resetProgress();
+                app.go('title');
+              },
+            },
+            'WIPE RECORDS',
+          ),
+        ),
       ),
-      soundBtn,
-      h(
-        'button',
-        {
-          class: 'btn small',
-          onclick: () => {
-            resetProgress();
-            app.go('title');
-          },
-        },
-        'RESET PROGRESS',
-      ),
+      h('aside', { class: 'dossier' }, h('div', { class: 'dtab' }, 'OPERATIONS'), ...rows),
     ),
-    h('div', { class: 'label' }, 'LEVELS'),
-    grid,
   );
+  startTitleScene(bg);
 }
 
 // short tags for the level cards
