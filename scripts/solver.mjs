@@ -93,11 +93,12 @@ function bfs(level, from, to) {
 }
 
 // time (s) at which a laser cell of this kind is dark for [t0, t1]
+const LASER_MARGIN = Number(process.env.LASER_MARGIN ?? 0.3); // seconds of room on both sides of a crossing, for human timing
 const darkOk = (kind, t0, t1) => {
   const m = ((t0 % 3) + 3) % 3;
   const len = t1 - t0;
-  if (kind === 'l') return m >= 1.5 + 0.06 && m + len <= 3 - 0.06;
-  return m >= 0.06 && m + len <= 1.5 - 0.06;
+  if (kind === 'l') return m >= 1.5 + LASER_MARGIN && m + len <= 3 - LASER_MARGIN;
+  return m >= LASER_MARGIN && m + len <= 1.5 - LASER_MARGIN;
 };
 
 /** Expand one run of the plan into exact steps (start delay d). */
@@ -132,14 +133,14 @@ function expandRun(level, shadows, run, d) {
   return steps;
 }
 
-export function solve(def, plan, maxBudget = 1500) {
+export function solve(def, plan, maxBudget = 1500, minTol = 0) {
   const level = parseLevel(def);
   let budget = maxBudget;
   const delays = [];
   for (let d = 0; d <= 14; d += 0.5) delays.push(d);
   const out = [];
   const go = (i, shadows) => {
-    if (i === plan.length) return true;
+    if (i === plan.length) return !minTol || tolerance(level, out.slice(), minTol) >= minTol;
     const last = i === plan.length - 1;
     const cands = plan[i].fixed ? [0] : delays;
     for (const d of cands) {
@@ -176,3 +177,126 @@ export function minimal(def, runs) {
   return bad;
 }
 
+
+// ---------------------------------------------------------------- timing tolerance (human margin)
+export const MAX_SHIFT = 15;
+const shiftRec = (rec, d) => {
+  const f = rec.frames;
+  if (d > 0) return { frames: [...Array(d).fill(f[0]), ...f] };
+  return { frames: f.slice(Math.min(-d, f.length - 1)) };
+};
+
+/** Plays all runs; null if a setup run fails or the last run does not win. Returns the shadow recordings. */
+export function replay(level, runs) {
+  const shadows = [];
+  for (let i = 0; i < runs.length; i += 1) {
+    const w = play(level, shadows, runs[i]);
+    if (i < runs.length - 1) {
+      if (w.over.type !== 'commit' && w.over.type !== 'time') return null;
+      shadows.push(w.recording());
+    } else if (w.over.type !== 'win') return null;
+  }
+  return shadows;
+}
+
+/**
+ * How many ticks (1 tick = 1/30 s) each shadow can run earlier or later than recorded while the final run
+ * still wins. cap limits the search. Small numbers mean a puzzle that needs frame-perfect play.
+ */
+export function tolerance(level, runs, cap = MAX_SHIFT) {
+  const shadows = replay(level, runs);
+  if (!shadows) return -1;
+  const last = runs[runs.length - 1];
+  let tol = cap;
+  for (let i = 0; i < shadows.length && tol > 0; i += 1) {
+    for (const sign of [1, -1]) {
+      let d = 0;
+      while (d < tol && play(level, shadows.map((s, j) => (j === i ? shiftRec(s, sign * (d + 1)) : s)), last).over.type === 'win') d += 1;
+      tol = Math.min(tol, d);
+    }
+  }
+  return tol;
+}
+
+/** Per (shadow, direction) tolerances: [min, sum]. The sum lets the search climb out of plateaus. */
+export function tolScore(level, runs, cap = MAX_SHIFT) {
+  const shadows = replay(level, runs);
+  if (!shadows) return [-1, -1];
+  const last = runs[runs.length - 1];
+  let min = cap;
+  let sum = 0;
+  for (let i = 0; i < shadows.length; i += 1) {
+    for (const sign of [1, -1]) {
+      let d = 0;
+      while (d < cap && play(level, shadows.map((s, j) => (j === i ? shiftRec(s, sign * (d + 1)) : s)), last).over.type === 'win') d += 1;
+      min = Math.min(min, d);
+      sum += d;
+    }
+  }
+  return [min, sum];
+}
+const better = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+
+/** Coordinate descent over every `until`/`wait` time: keeps the level solved, maximises the tolerance. */
+export function robustify(def, runs, target = 10, passes = 6) {
+  const level = parseLevel(def);
+  let best = runs.map((r) => r.map((s) => [...s]));
+  let score = tolScore(level, best, target);
+  if (score[0] >= target) return { runs: best, tol: score[0] };
+  const tryCand = (cand) => {
+    const t = tolScore(level, cand, target);
+    if (better(t, score)) {
+      best = cand;
+      score = t;
+      return true;
+    }
+    return false;
+  };
+  const deltas = process.env.FINE ? [-0.5, -0.4, -0.3, -0.2, -0.15, -0.1, -0.05, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5] : [-0.9, -0.6, -0.4, -0.3, -0.2, -0.1, 0.1, 0.2, 0.3, 0.4, 0.6, 0.9];
+  const dStep = process.env.FINE ? 0.1 : 0.25;
+  for (let pass = 0; pass < passes && score[0] < target; pass += 1) {
+    let improved = false;
+    // single timed steps
+    for (let r = 0; r < best.length; r += 1) {
+      for (let s = 0; s < best[r].length; s += 1) {
+        const step = best[r][s];
+        if (step[0] !== 'until' && step[0] !== 'wait') continue;
+        for (const dl of deltas) {
+          const v = Number((step[1] + dl).toFixed(2));
+          if (v < 0.05 || v > 29.5) continue;
+          const cand = best.map((x) => x.slice());
+          cand[r] = best[r].slice();
+          cand[r][s] = [step[0], v];
+          if (tryCand(cand)) {
+            improved = true;
+            break;
+          }
+        }
+      }
+    }
+    // start delays: add or change a wait at the very start of a run
+    for (let r = 0; r < best.length; r += 1) {
+      for (let d = dStep; d <= 14; d += dStep) {
+        const cand = best.map((x) => x.slice());
+        cand[r] = best[r][0]?.[0] === 'until' ? [['until', Number(d.toFixed(2))], ...best[r].slice(1)] : [['until', Number(d.toFixed(2))], ...best[r]];
+        if (tryCand(cand)) improved = true;
+      }
+    }
+    // whole-run moves: shift every timed step of one run together
+    for (let r = 0; r < best.length; r += 1) {
+      for (const dl of [-1.2, -0.9, -0.6, -0.45, -0.3, -0.15, 0.15, 0.3, 0.45, 0.6, 0.9, 1.2]) {
+        const cand = best.map((x) => x.slice());
+        let ok = true;
+        cand[r] = best[r].map((st) => {
+          if (st[0] !== 'until' && st[0] !== 'wait') return st;
+          const v = Number((st[1] + dl).toFixed(2));
+          if (v < 0.05 || v > 29.5) ok = false;
+          return [st[0], v];
+        });
+        if (ok && tryCand(cand)) improved = true;
+      }
+    }
+    if (!improved) break;
+  }
+  return { runs: best, tol: score[0] };
+}
