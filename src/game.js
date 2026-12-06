@@ -42,41 +42,41 @@ export function mountGame(root, app, levelIndex) {
   const ctx = canvas.getContext('2d');
   const timerText = h('strong', {}, '0.0');
   const loopText = h('strong', {});
-  const pips = h('span', { class: 'pips' });
-  const distorterBtn = h('span', { class: 'equip' });
-  const anchorBtn = h('span', { class: 'equip' });
+  const dial = h('div', { class: 'dial' }, h('span', { class: 'dial-in' }, timerText, h('small', {}, `/${LOOP_SECONDS}s`)));
+  const slots = Array.from({ length: MAX_SHADOWS }, () => h('span', { class: 'slot' }));
+  const distorterBtn = h('span', { class: 'gear' });
+  const anchorBtn = h('span', { class: 'gear' });
   const overlay = h('div', { class: 'win hidden' });
-  const commitBtn = h('button', { class: 'btn', onclick: () => commit() }, 'COMMIT LOOP [F]');
+  const kbtn = (key, text, fn) => h('button', { class: 'kbtn', onclick: fn }, h('span', { class: 'cap' }, key), h('span', { class: 'ktxt' }, text));
+  const commitBtn = kbtn('F', 'Commit loop', () => commit());
 
   root.append(
     h(
       'header',
-      { class: 'topbar' },
-      h('span', {}, `LEVEL ${def.id}/${LEVELS.length}`),
-      h('span', { class: 'name' }, def.name),
-      h('span', {}, 'TIME ', timerText, ` / ${LOOP_SECONDS}s`),
-      h('span', {}, 'LOOP ', loopText),
-      h('span', {}, 'SHADOWS ', pips),
-      def.equip.distorter ? distorterBtn : null,
-      def.equip.anchor ? anchorBtn : null,
+      { class: 'hud' },
+      h('div', { class: 'hud-id' }, h('span', { class: 'hud-file' }, `FILE ${String(def.id).padStart(2, '0')} / ${String(LEVELS.length).padStart(2, '0')}`), h('strong', { class: 'hud-name' }, def.name)),
+      h('div', { class: 'hud-clock' }, dial, h('span', { class: 'hud-loop' }, 'LOOP ', loopText)),
+      h('div', { class: 'hud-slots' }, h('span', { class: 'hud-cap' }, 'SHADOWS'), h('div', { class: 'slots' }, ...slots)),
+      def.equip.distorter || def.equip.anchor
+        ? h('div', { class: 'hud-gear' }, h('span', { class: 'hud-cap' }, 'GEAR'), h('div', { class: 'gears' }, def.equip.distorter ? distorterBtn : null, def.equip.anchor ? anchorBtn : null))
+        : null,
     ),
     h('div', { class: 'stage-wrap' }, canvas, overlay),
-    h('p', { class: 'hint' }, def.hint),
+    h('p', { class: 'hint' }, h('span', { class: 'note' }, 'NOTE'), def.hint),
     h(
       'div',
-      { class: 'btn-row' },
+      { class: 'keybar' },
       commitBtn,
-      h('button', { class: 'btn', onclick: () => restartLevel() }, 'RESTART LEVEL [R]'),
-      h('button', { class: 'btn', onclick: () => leave('title') }, 'MENU [ESC]'),
+      kbtn('R', 'Restart level', () => restartLevel()),
+      kbtn('Esc', 'Menu', () => leave('title')),
     ),
     h(
       'p',
       { class: 'dim keys' },
-      'MOVE WASD / arrows   ',
-      def.equip.distorter ? 'DISTORTER Q   ' : '',
-      def.equip.anchor ? 'ANCHOR E (on a plate)   ' : '',
-      level.auth.length ? 'PRESS SPACE (at an auth point)   ' : '',
-      'COMMIT F   RESTART R',
+      'MOVE  WASD / ARROWS',
+      def.equip.distorter ? '   ·   Q DISTORTER' : '',
+      def.equip.anchor ? '   ·   E ANCHOR (on a plate)' : '',
+      level.auth.length ? '   ·   SPACE AUTH POINT' : '',
     ),
   );
 
@@ -159,10 +159,10 @@ export function mountGame(root, app, levelIndex) {
         'div',
         { class: 'btn-row' },
         last
-          ? h('button', { class: 'btn primary', onclick: () => leave('title') }, '> ALL LEVELS DONE: MENU')
-          : h('button', { class: 'btn primary', onclick: () => next() }, '> NEXT LEVEL'),
-        h('button', { class: 'btn', onclick: () => restartLevel() }, 'REPLAY'),
-        h('button', { class: 'btn', onclick: () => leave('title') }, 'MENU'),
+          ? h('button', { class: 'btn primary', onclick: () => leave('title') }, 'All files closed: menu')
+          : h('button', { class: 'btn primary', onclick: () => next() }, 'Next file'),
+        h('button', { class: 'btn', onclick: () => restartLevel() }, 'Replay'),
+        h('button', { class: 'btn', onclick: () => leave('title') }, 'Menu'),
       ),
     );
     overlay.classList.remove('hidden');
@@ -245,15 +245,17 @@ export function mountGame(root, app, levelIndex) {
   // ---------------------------------------------------------------- frame
   function updateHud() {
     timerText.textContent = (world.t / TICK_RATE).toFixed(1);
-    timerText.className = world.t > LOOP_TICKS * 0.8 ? 'bad' : '';
+    const k = Math.min(1, world.t / LOOP_TICKS);
+    dial.style.setProperty('--k', k);
+    dial.classList.toggle('late', world.t > LOOP_TICKS * 0.8);
     loopText.textContent = loopNo;
-    pips.textContent = Array.from({ length: MAX_SHADOWS }, (_, i) => (i < shadows.length ? '◆' : '◇')).join(' ');
+    slots.forEach((el, i) => el.classList.toggle('full', i < shadows.length));
     const set = (el, key, name, used) => {
-      el.className = `equip${used ? ' used' : ''}`;
-      el.textContent = `[${key}] ${name} ${used ? 'USED' : 'READY'}`;
+      el.className = `gear${used ? ' used' : ''}`;
+      el.replaceChildren(h('span', { class: 'cap' }, key), h('span', {}, name), h('em', {}, used ? 'USED' : 'READY'));
     };
-    set(distorterBtn, 'Q', 'DISTORTER', world.player.used.distorter);
-    set(anchorBtn, 'E', 'ANCHOR', world.player.used.anchor);
+    set(distorterBtn, 'Q', 'Distorter', world.player.used.distorter);
+    set(anchorBtn, 'E', 'Anchor', world.player.used.anchor);
     commitBtn.disabled = mode !== 'play' || world.t === 0;
   }
 
