@@ -348,6 +348,7 @@ const BASE = [
 ];
 
 import { GENERATED } from './levels-gen.js';
+import { GENERATED2 } from './levels-gen2.js';
 
 // Levels 11-30 are produced by scripts/gen-levels.mjs (maps + solver-verified solutions).
 const ORDER = [
@@ -355,10 +356,12 @@ const ORDER = [
   'CATWALK', 'QUIET WING', 'SPLIT SECOND', 'FLOORS', 'TRIPLE LOCK', 'HIGH BEAMS', 'DEEP COVER', 'BLACK SITE', 'GRAND CENTRAL', 'THE LAST LOOP',
 ];
 const HINTS = { 'THE LAST LOOP': 'Every gadget at once: plates, beams, a patrolled hall and two terminals for the vault door. Take your time: you have all 30 seconds and three shadows.' };
-export const LEVELS = [
+const HAND = [
   ...BASE,
   ...ORDER.map((name, i) => {
     const l = GENERATED.find((g) => g.name === name);
     return { ...l, id: BASE.length + 1 + i, hint: HINTS[name] || l.hint };
   }),
 ];
+// Levels 31+ come from scripts/gen-random.mjs, already sorted from easy to hard.
+export const LEVELS = [...HAND, ...GENERATED2.map((l, i) => ({ ...l, id: HAND.length + 1 + i }))];
