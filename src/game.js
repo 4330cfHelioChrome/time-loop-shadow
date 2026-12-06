@@ -5,22 +5,29 @@ import { LOOP_SECONDS, LOOP_TICKS, MAX_SHADOWS, TICK_RATE, World, parseLevel } f
 import { H, TILE, W, draw } from './render.js';
 import { sfx } from './audio.js';
 import { loadProgress, saveStars } from './storage.js';
+import { L, levelHint, levelName, overSub } from './i18n.js';
 
 const STEP = 1 / TICK_RATE;
 const MSG = {
-  commit: { color: '#9db4c4', title: 'LOOP COMMITTED' },
-  time: { color: '#9db4c4', title: 'LOOP END' },
-  spotted: { color: '#e23b2e', title: 'SPOTTED' },
-  paradox: { color: '#b58ad6', title: 'PARADOX' },
-  laser: { color: '#e23b2e', title: 'LASER BREACH' },
+  commit: { color: '#9db4c4', title: () => L('LOOP COMMITTED', '루프 확정') },
+  time: { color: '#9db4c4', title: () => L('LOOP END', '루프 종료') },
+  spotted: { color: '#e23b2e', title: () => L('SPOTTED', '발각') },
+  paradox: { color: '#b58ad6', title: () => L('PARADOX', '패러독스') },
+  laser: { color: '#e23b2e', title: () => L('LASER BREACH', '레이저 접촉') },
 };
 
 export const starsFor = (shadowsUsed, par) => (shadowsUsed <= par ? 3 : shadowsUsed <= par + 1 ? 2 : 1);
 
 // on touch screens the hints talk about the on-screen buttons instead of keys
 const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
-const hintText = (text) =>
-  isTouch() ? text.replace(/press F to commit/gi, 'tap COMMIT').replace(/press Q/gi, 'tap BLIND').replace(/\(SPACE\)/g, '(USE button)').replace(/press F/gi, 'tap COMMIT') : text;
+const hintText = (text) => {
+  const t = levelHint(text);
+  if (!isTouch()) return t;
+  return L(
+    t.replace(/press F to commit/gi, 'tap COMMIT').replace(/press Q/gi, 'tap BLIND').replace(/\(SPACE\)/g, '(USE button)').replace(/press F/gi, 'tap COMMIT'),
+    t.replace(/F로 루프를 확정하면/g, '확정 버튼을 누르면').replace(/Q로 시간 교란기를 쓰면/g, '교란 버튼을 누르면').replace(/\(SPACE\)/g, '(USE 버튼)'),
+  );
+};
 
 export function mountGame(root, app, levelIndex) {
   const def = LEVELS[levelIndex];
@@ -44,7 +51,7 @@ export function mountGame(root, app, levelIndex) {
   const pending = { interact: false, distorter: false };
 
   // ---------------------------------------------------------------- DOM
-  const canvas = h('canvas', { class: 'stage', width: W, height: H, 'aria-label': 'Facility, top view' });
+  const canvas = h('canvas', { class: 'stage', width: W, height: H, 'aria-label': L('Facility, top view', '시설 평면도') });
   const ctx = canvas.getContext('2d');
   const timerText = h('strong', {}, '0.0');
   const loopText = h('strong', {});
@@ -53,34 +60,34 @@ export function mountGame(root, app, levelIndex) {
   const distorterBtn = h('span', { class: 'gear' });
   const overlay = h('div', { class: 'win hidden' });
   const kbtn = (key, text, fn) => h('button', { class: 'kbtn', onclick: fn }, h('span', { class: 'cap' }, key), h('span', { class: 'ktxt' }, text));
-  const commitBtn = kbtn('F', 'Commit loop', () => commit());
+  const commitBtn = kbtn('F', L('Commit loop', '루프 확정'), () => commit());
 
   root.append(
     h(
       'header',
       { class: 'hud' },
-      h('div', { class: 'hud-id' }, h('span', { class: 'hud-file' }, `FILE ${String(def.id).padStart(2, '0')} / ${String(LEVELS.length).padStart(2, '0')}`), h('strong', { class: 'hud-name' }, def.name)),
-      h('div', { class: 'hud-clock' }, dial, h('span', { class: 'hud-loop' }, 'LOOP ', loopText)),
-      h('div', { class: 'hud-slots' }, h('span', { class: 'hud-cap' }, 'SHADOWS'), h('div', { class: 'slots' }, ...slots)),
+      h('div', { class: 'hud-id' }, h('span', { class: 'hud-file' }, `${L('FILE', '파일')} ${String(def.id).padStart(2, '0')} / ${String(LEVELS.length).padStart(2, '0')}`), h('strong', { class: 'hud-name' }, levelName(def.name))),
+      h('div', { class: 'hud-clock' }, dial, h('span', { class: 'hud-loop' }, L('LOOP ', '루프 '), loopText)),
+      h('div', { class: 'hud-slots' }, h('span', { class: 'hud-cap' }, L('SHADOWS', '그림자')), h('div', { class: 'slots' }, ...slots)),
       def.equip.distorter
-        ? h('div', { class: 'hud-gear' }, h('span', { class: 'hud-cap' }, 'GEAR'), h('div', { class: 'gears' }, distorterBtn))
+        ? h('div', { class: 'hud-gear' }, h('span', { class: 'hud-cap' }, L('GEAR', '장비')), h('div', { class: 'gears' }, distorterBtn))
         : null,
     ),
     h('div', { class: 'stage-wrap' }, canvas, overlay),
-    h('p', { class: 'hint' }, h('span', { class: 'note' }, 'NOTE'), hintText(def.hint)),
+    h('p', { class: 'hint' }, h('span', { class: 'note' }, L('NOTE', '메모')), hintText(def.hint)),
     h(
       'div',
       { class: 'keybar' },
       commitBtn,
-      kbtn('R', 'Restart level', () => restartLevel()),
-      kbtn('Esc', 'Menu', () => leave('title')),
+      kbtn('R', L('Restart level', '다시 시작'), () => restartLevel()),
+      kbtn('Esc', L('Menu', '메뉴'), () => leave('title')),
     ),
     h(
       'p',
       { class: 'dim keys' },
-      'MOVE  WASD / ARROWS',
-      def.equip.distorter ? '   ·   Q DISTORTER' : '',
-      level.auth.length ? '   ·   SPACE AUTH POINT' : '',
+      L('MOVE  WASD / ARROWS', '이동  WASD / 방향키'),
+      def.equip.distorter ? L('   ·   Q DISTORTER', '   ·   Q 교란기') : '',
+      level.auth.length ? L('   ·   SPACE AUTH POINT', '   ·   SPACE 인증 단말기') : '',
     ),
   );
 
@@ -124,13 +131,14 @@ export function mountGame(root, app, levelIndex) {
   function handleOver() {
     const over = world.over;
     if (!over || mode !== 'play') return;
-    const m = MSG[over.type];
+    const m0 = MSG[over.type];
+    const m = m0 && { color: m0.color, title: m0.title() };
     if (over.type === 'commit' || over.type === 'time') {
       shadows.push(world.recording());
       if (shadows.length > MAX_SHADOWS) shadows.shift();
       loopNo += 1;
       sfx.commit();
-      message = { ...m, sub: `Shadow ${shadows.length} recorded. It will repeat everything you just did.` };
+      message = { ...m, sub: L(`Shadow ${shadows.length} recorded. It will repeat everything you just did.`, `그림자 ${shadows.length} 기록됨. 방금 한 행동을 그대로 반복한다.`) };
       pauseThen(1.0, startLoop);
     } else if (over.type === 'win') {
       mode = 'win';
@@ -146,7 +154,7 @@ export function mountGame(root, app, levelIndex) {
       flash = 0.5;
       flashColor = over.type === 'paradox' ? '199,125,255' : '255,77,77';
       shake = 0.5;
-      message = { ...m, sub: over.text.split(' - ')[1] || over.text };
+      message = { ...m, sub: overSub(over.text.split(' - ')[1] || over.text) };
       pauseThen(1.6, startLoop);
     }
   }
@@ -155,18 +163,18 @@ export function mountGame(root, app, levelIndex) {
     const best = loadProgress().stars[def.id] || stars;
     const last = levelIndex === LEVELS.length - 1;
     overlay.replaceChildren(
-      h('h2', {}, 'ESCAPED'),
+      h('h2', {}, L('ESCAPED', '탈출 성공')),
       h('p', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)),
-      h('p', {}, `${shadows.length} shadow${shadows.length === 1 ? '' : 's'} used (par ${def.par}) in ${loopNo} loop${loopNo === 1 ? '' : 's'}.`),
-      h('p', { class: 'dim' }, stars === 3 ? 'Perfect run.' : `Try again with ${def.par} shadow${def.par === 1 ? '' : 's'} or fewer for 3 stars. Best: ${best}★`),
+      h('p', {}, L(`${shadows.length} shadow${shadows.length === 1 ? '' : 's'} used (par ${def.par}) in ${loopNo} loop${loopNo === 1 ? '' : 's'}.`, `그림자 ${shadows.length}개 사용 (기준 ${def.par}개), ${loopNo}번째 루프.`)),
+      h('p', { class: 'dim' }, stars === 3 ? L('Perfect run.', '완벽한 클리어.') : L(`Try again with ${def.par} shadow${def.par === 1 ? '' : 's'} or fewer for 3 stars. Best: ${best}★`, `별 3개는 그림자 ${def.par}개 이하. 최고 기록: ${best}★`)),
       h(
         'div',
         { class: 'btn-row' },
         last
-          ? h('button', { class: 'btn primary', onclick: () => leave('title') }, 'All files closed: menu')
-          : h('button', { class: 'btn primary', onclick: () => next() }, 'Next file'),
-        h('button', { class: 'btn', onclick: () => restartLevel() }, 'Replay'),
-        h('button', { class: 'btn', onclick: () => leave('title') }, 'Menu'),
+          ? h('button', { class: 'btn primary', onclick: () => leave('title') }, L('All files closed: menu', '모든 파일 완료: 메뉴'))
+          : h('button', { class: 'btn primary', onclick: () => next() }, L('Next file', '다음 파일')),
+        h('button', { class: 'btn', onclick: () => restartLevel() }, L('Replay', '다시 하기')),
+        h('button', { class: 'btn', onclick: () => leave('title') }, L('Menu', '메뉴')),
       ),
     );
     overlay.classList.remove('hidden');
@@ -259,9 +267,9 @@ export function mountGame(root, app, levelIndex) {
     const acts = h(
       'div',
       { class: 'tc-acts' },
-      level.auth.length ? tbtn('USE', 'use', () => (mode === 'pause' ? skipPause() : (pending.interact = true))) : null,
-      def.equip.distorter ? tbtn('BLIND', 'blind', () => (pending.distorter = true)) : null,
-      tbtn('COMMIT', 'commit', () => commit()),
+      level.auth.length ? tbtn(L('USE', '사용'), 'use', () => (mode === 'pause' ? skipPause() : (pending.interact = true))) : null,
+      def.equip.distorter ? tbtn(L('BLIND', '교란'), 'blind', () => (pending.distorter = true)) : null,
+      tbtn(L('COMMIT', '확정'), 'commit', () => commit()),
     );
     root.append(h('div', { class: 'tc' }, pad, acts));
   }
@@ -311,9 +319,9 @@ export function mountGame(root, app, levelIndex) {
     slots.forEach((el, i) => el.classList.toggle('full', i < shadows.length));
     const set = (el, key, name, used) => {
       el.className = `gear${used ? ' used' : ''}`;
-      el.replaceChildren(h('span', { class: 'cap' }, key), h('span', {}, name), h('em', {}, used ? 'USED' : 'READY'));
+      el.replaceChildren(h('span', { class: 'cap' }, key), h('span', {}, name), h('em', {}, used ? L('USED', '사용함') : L('READY', '준비')));
     };
-    set(distorterBtn, 'Q', 'Distorter', world.player.used.distorter);
+    set(distorterBtn, 'Q', L('Distorter', '교란기'), world.player.used.distorter);
     commitBtn.disabled = mode !== 'play' || world.t === 0;
   }
 

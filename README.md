@@ -28,6 +28,8 @@ Touch screens get an on-screen joystick plus USE / BLIND / COMMIT buttons. Keybo
 | `src/main.js` | Title screen and level select. |
 | `scripts/levels-spec.mjs`, `scripts/gen-levels.mjs` | Specs for levels 11-30. The generator walks each plan (BFS, laser waits, guard timing search), checks that dropping any shadow breaks it and writes `src/levels-gen.js`. |
 | `scripts/gen-random.mjs`, `scripts/solver.mjs` | Procedural generator for levels 31-100 (random rooms, doors, beams, guards, terminals) using the shared solver. Output: `src/levels-gen2.js`. |
+| `scripts/difficulty.mjs` | Difficulty bench: replays every solution, measures features, walking distance and timing tolerance (shadows shifted by up to 0.5 s), sorts levels 10+ by score and writes `src/levels-order.js`. |
+| `src/i18n.js` | English / Korean text (Settings on the title screen). |
 | `scripts/check-levels.mjs` | Level checker used by `npm run check`. |
 
 ## Rules (from the design document)

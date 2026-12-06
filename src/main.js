@@ -5,6 +5,7 @@ import { mountGame } from './game.js';
 import { startTitleScene } from './titleScene.js';
 import { isMuted, setMuted, sfx } from './audio.js';
 import { loadProgress, resetProgress } from './storage.js';
+import { L, getLang, levelHint, levelName, setLang } from './i18n.js';
 
 const root = document.getElementById('app');
 
@@ -15,16 +16,46 @@ function mountTitle(root, app) {
     class: 'btn small',
     onclick: () => {
       setMuted(!isMuted());
-      soundBtn.textContent = isMuted() ? 'SOUND: OFF' : 'SOUND: ON';
+      soundBtn.textContent = soundLabel();
       sfx.click();
     },
   });
-  soundBtn.textContent = isMuted() ? 'SOUND: OFF' : 'SOUND: ON';
+  const soundLabel = () => (isMuted() ? L('SOUND: OFF', '소리: 끔') : L('SOUND: ON', '소리: 켬'));
+  soundBtn.textContent = soundLabel();
 
-  const CHAPTERS = { 1: 'CH.1  TRAINING', 11: 'CH.2  FIELD WORK', 21: 'CH.3  DEEP INFILTRATION', 31: 'CH.4  STAKEOUT', 41: 'CH.5  BLACK MARKET', 51: 'CH.6  DEAD LETTER', 61: 'CH.7  IRON CURTAIN', 71: 'CH.8  SILENT PARTNER', 81: 'CH.9  FINAL ACT', 91: 'CH.10  ENDGAME' };
+  const openSettings = () => {
+    sfx.click();
+    const lang = (code, label) =>
+      h('button', { class: `btn small${getLang() === code ? ' on' : ''}`, onclick: () => { setLang(code); sfx.click(); app.go('title'); } }, label);
+    const close = () => panel.remove();
+    const panel = h(
+      'div',
+      { class: 'settings-back', onclick: (e) => e.target === panel && close() },
+      h(
+        'div',
+        { class: 'settings' },
+        h('div', { class: 'dtab' }, L('SETTINGS', '설정')),
+        h('div', { class: 'srow' }, h('span', {}, L('LANGUAGE', '언어')), h('div', { class: 'sopts' }, lang('en', 'English'), lang('ko', '한국어'))),
+        h('div', { class: 'srow' }, h('span', {}, L('SOUND', '소리')), h('div', { class: 'sopts' }, soundBtn)),
+        h(
+          'div',
+          { class: 'srow' },
+          h('span', {}, L('RECORDS', '기록')),
+          h('div', { class: 'sopts' }, h('button', { class: 'btn small', onclick: (e) => { if (e.currentTarget.dataset.armed) { resetProgress(); app.go('title'); } else { e.currentTarget.dataset.armed = '1'; e.currentTarget.textContent = L('CLICK AGAIN TO CONFIRM', '한 번 더 눌러 확인'); } } }, L('WIPE RECORDS', '기록 삭제'))),
+        ),
+        h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: close }, L('Close', '닫기'))),
+      ),
+    );
+    root.append(panel);
+  };
+
+  const CHAPTERS = {
+    1: L('CH.1  TRAINING', '1장  훈련'), 11: L('CH.2  FIELD WORK', '2장  현장 작전'), 21: L('CH.3  DEEP INFILTRATION', '3장  심층 침투'), 31: L('CH.4  STAKEOUT', '4장  잠복'), 41: L('CH.5  BLACK MARKET', '5장  암시장'),
+    51: L('CH.6  DEAD LETTER', '6장  사서함'), 61: L('CH.7  IRON CURTAIN', '7장  철의 장막'), 71: L('CH.8  SILENT PARTNER', '8장  침묵의 동료'), 81: L('CH.9  FINAL ACT', '9장  마지막 막'), 91: L('CH.10  ENDGAME', '10장  종반전'),
+  };
   const rows = LEVELS.map((l, i) => {
     const s = progress.stars[l.id] || 0;
-    const tags = [l.equip.distorter ? 'DISTORTER' : '', Object.keys(parseTags(l)).join(' ')]
+    const tags = [l.equip.distorter ? L('DISTORTER', '교란기') : '', Object.keys(parseTags(l)).join(' ')]
       .filter(Boolean)
       .join(' / ');
     return h(
@@ -37,10 +68,10 @@ function mountTitle(root, app) {
           app.go('game');
         },
       },
-      h('span', { class: 'fno' }, `FILE ${String(l.id).padStart(2, '0')}`),
-      h('span', { class: 'fname' }, l.name),
-      h('span', { class: 'ftag' }, tags || 'plates / doors'),
-      s ? h('span', { class: 'stamp' }, `CLEARED ${'★'.repeat(s)}`) : h('span', { class: 'redact' }),
+      h('span', { class: 'fno' }, `${L('FILE', '파일')} ${String(l.id).padStart(2, '0')}`),
+      h('span', { class: 'fname' }, levelName(l.name)),
+      h('span', { class: 'ftag' }, tags || L('plates / doors', '판 / 문')),
+      s ? h('span', { class: 'stamp' }, `${L('CLEARED', '완료')} ${'★'.repeat(s)}`) : h('span', { class: 'redact' }),
     );
   });
   const fileList = [];
@@ -51,10 +82,10 @@ function mountTitle(root, app) {
 
   const cleared = LEVELS.filter((l) => progress.stars[l.id]).length;
   const starSum = LEVELS.reduce((n, l) => n + (progress.stars[l.id] || 0), 0);
-  const brief = h('p', { class: 'brief' }, 'Hover a file to read the briefing. Keys 1-9 and 0 open a file, Enter continues.');
+  const brief = h('p', { class: 'brief' }, L('Hover a file to read the briefing. Keys 1-9 and 0 open a file, Enter continues.', '파일에 마우스를 올리면 브리핑이 보인다. 1-9, 0 키로 파일을 열고 Enter로 이어 한다.'));
   rows.forEach((row, i) => {
     row.style.setProperty('--i', Math.min(i, 8));
-    const show = () => (brief.textContent = LEVELS[i].hint);
+    const show = () => (brief.textContent = levelHint(LEVELS[i].hint));
     row.addEventListener('mouseenter', show);
     row.addEventListener('focus', show);
   });
@@ -82,39 +113,28 @@ function mountTitle(root, app) {
       h(
         'div',
         { class: 'home-left' },
-        h('div', { class: 'kicker' }, 'CASE Nº 0630 // 30-SECOND LOOP'),
+        h('div', { class: 'kicker' }, L('CASE Nº 0630 // 30-SECOND LOOP', '사건 Nº 0630 // 30초 루프')),
         h('h1', { class: 'home-title' }, h('span', {}, 'TIME'), h('span', {}, 'LOOP'), h('span', { class: 'red' }, 'SHADOW')),
         h(
           'p',
           { class: 'pitch' },
-          'Every run you commit becomes a shadow that repeats your moves. Hold plates, press buttons together, slip past the light with your own past selves. If a shadow is seen, the timeline collapses.',
+          L('Every run you commit becomes a shadow that repeats your moves. Hold plates, press buttons together, slip past the light with your own past selves. If a shadow is seen, the timeline collapses.', '확정한 달리기는 네 움직임을 반복하는 그림자가 된다. 판을 누르고, 버튼을 함께 누르고, 과거의 너와 함께 빛을 피하라. 그림자가 들키면 타임라인이 무너진다.'),
         ),
         h(
           'div',
           { class: 'progress' },
-          h('span', {}, h('b', {}, `${cleared}/${LEVELS.length}`), ' FILES CLOSED'),
-          h('span', {}, h('b', {}, `${starSum}/${LEVELS.length * 3}`), ' ★ EARNED'),
+          h('span', {}, h('b', {}, `${cleared}/${LEVELS.length}`), L(' FILES CLOSED', ' 파일 완료')),
+          h('span', {}, h('b', {}, `${starSum}/${LEVELS.length * 3}`), L(' ★ EARNED', ' ★ 획득')),
           h('span', { class: 'meter' }, h('i', { style: `width:${(starSum / (LEVELS.length * 3)) * 100}%` })),
         ),
         h(
           'div',
           { class: 'btn-row' },
-          h('button', { class: 'btn primary', onclick: start }, firstOpen <= 0 ? 'Begin operation' : 'Resume operation'),
-          soundBtn,
-          h(
-            'button',
-            {
-              class: 'btn small',
-              onclick: () => {
-                resetProgress();
-                app.go('title');
-              },
-            },
-            'WIPE RECORDS',
-          ),
+          h('button', { class: 'btn primary', onclick: start }, firstOpen <= 0 ? L('Begin operation', '작전 개시') : L('Resume operation', '작전 재개')),
+          h('button', { class: 'btn small', onclick: openSettings }, L('SETTINGS', '설정')),
         ),
       ),
-      h('aside', { class: 'dossier' }, h('div', { class: 'dtab' }, 'OPERATIONS'), h('div', { class: 'files' }, ...fileList), h('div', { class: 'dbrief' }, h('span', { class: 'note' }, 'BRIEFING'), brief)),
+      h('aside', { class: 'dossier' }, h('div', { class: 'dtab' }, L('OPERATIONS', '작전 목록')), h('div', { class: 'files' }, ...fileList), h('div', { class: 'dbrief' }, h('span', { class: 'note' }, L('BRIEFING', '브리핑')), brief)),
     ),
   );
   startTitleScene(bg);
@@ -124,9 +144,9 @@ function mountTitle(root, app) {
 function parseTags(l) {
   const tags = {};
   const joined = l.map.join('');
-  if (/[lm]/.test(joined)) tags.LASERS = 1;
-  if (/x/.test(joined)) tags.AUTH = 1;
-  if (l.guards.length) tags.GUARD = 1;
+  if (/[lm]/.test(joined)) tags[L('LASERS', '레이저')] = 1;
+  if (/x/.test(joined)) tags[L('AUTH', '인증')] = 1;
+  if (l.guards.length) tags[L('GUARD', '경비')] = 1;
   return tags;
 }
 

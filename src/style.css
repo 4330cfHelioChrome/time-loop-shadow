@@ -2,8 +2,8 @@
 :root {
   --bg: #0b0a09; --panel: #151311; --line: #3a342c; --text: #ebe3d0; --dim: #8b8272;
   --gold: #d9a441; --red: #e23b2e; --steel: #9db4c4;
-  --serif: Georgia, 'Times New Roman', serif;
-  --type: 'Courier New', Courier, monospace;
+  --serif: Georgia, 'Times New Roman', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Serif KR', serif;
+  --type: 'Courier New', Courier, 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', monospace;
   font-family: var(--serif);
 }
 * { box-sizing: border-box; }
@@ -157,3 +157,12 @@ h1, h2, h3, p { margin: 0; }
   .tc-pad { width: 130px; height: 130px; }
 }
 @media (max-width: 640px) { .home-title { font-size: clamp(56px, 18vw, 96px); } }
+
+.settings-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, 0.72); }
+.settings { position: relative; width: min(420px, 92vw); padding: 28px 22px 18px; background: #e9e0cb; color: #1a1612; box-shadow: 6px 6px 0 #000; font-family: var(--type); }
+.settings .btn { color: #1a1612; border-color: #1a1612; }
+.settings .btn.on { background: #1a1612; color: #e9e0cb; }
+.settings .btn.primary { background: var(--red); color: #fff; border-color: #000; }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed #8d8470; letter-spacing: 0.1em; font-weight: bold; font-size: 13px; }
+.sopts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.settings .btn-row { margin-top: 16px; justify-content: flex-end; }
