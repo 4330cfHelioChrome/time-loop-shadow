@@ -1,3 +1,5 @@
+<p align="center"><img src="public/logo.svg" alt="Time Loop Shadow" width="420" /></p>
+
 # Time Loop Shadow
 
 Web puzzle game (Vite + vanilla JS, canvas). Infiltrate a facility in a repeating 30 second loop: every run you commit becomes a shadow that repeats your moves, so you can hold plates, press auth points at the same instant, and slip past guards with your past selves.
