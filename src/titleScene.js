@@ -1,117 +1,154 @@
-// Animated backdrop for the main screen: a guard's searchlight sweeps a corridor
-// while a runner repeats a 8 second loop and a shadow follows 1.6 s behind.
-const W = 960;
-const H = 600;
-const LOOP = 8;
-const PATH = [
-  [90, 470], [90, 300], [300, 300], [300, 130], [560, 130], [560, 330], [820, 330], [820, 470], [90, 470],
+// Main-screen backdrop: a night-time building seen from above. Guards sweep searchlights,
+// rain streaks past the windows, dust drifts in the lamp light, and a runner repeats a loop
+// while a shadow follows a moment behind.
+import { renderStatic, TILE } from './render.js';
+import { parseLevel } from './sim.js';
+
+const MAP = [
+  '####################',
+  '#.......#..........#',
+  '#.......#..........#',
+  '#.......A..........#',
+  '#.......#..........#',
+  '####.#####.#########',
+  '#..........#.......#',
+  '#..........B.......#',
+  '#..........#.......#',
+  '#..........#...a...#',
+  '#.....S....#.......#',
+  '####################',
 ];
-const WALLS = [
-  [180, 0, 24, 220], [180, 380, 24, 220], [430, 200, 24, 400], [430, 0, 24, 90], [690, 120, 24, 230], [690, 430, 24, 170],
+const LOOP = 9;
+const LAG = 1.7;
+const PATH = [[2.5, 9.5], [2.5, 6.5], [4.5, 6.5], [4.5, 3.5], [16.5, 3.5], [16.5, 1.5], [12.5, 1.5], [12.5, 3.5], [10.5, 3.5], [10.5, 6.5], [15.5, 6.5], [15.5, 9.5]];
+const GUARDS = [
+  { x: 5.5, y: 1.2, base: Math.PI / 2, range: 4.6, speed: 0.9 },
+  { x: 14.5, y: 5.6, base: -Math.PI / 2, range: 4.4, speed: 0.7 },
+  { x: 6.5, y: 10.3, base: -Math.PI / 2 + 0.3, range: 5, speed: 1.1 },
 ];
 
 function pathAt(u) {
-  const seg = [];
+  const segs = [];
   let total = 0;
   for (let i = 1; i < PATH.length; i += 1) {
     const d = Math.hypot(PATH[i][0] - PATH[i - 1][0], PATH[i][1] - PATH[i - 1][1]);
-    seg.push(d);
+    segs.push(d);
     total += d;
   }
-  let at = (((u % 1) + 1) % 1) * total;
-  for (let i = 0; i < seg.length; i += 1) {
-    if (at <= seg[i]) {
-      const k = at / seg[i];
-      return [PATH[i][0] + (PATH[i + 1][0] - PATH[i][0]) * k, PATH[i][1] + (PATH[i + 1][1] - PATH[i][1]) * k];
+  let at = Math.max(0, u) * total;
+  for (let i = 0; i < segs.length; i += 1) {
+    if (at <= segs[i]) {
+      const k = at / segs[i];
+      return [PATH[i][0] + (PATH[i + 1][0] - PATH[i][0]) * k, PATH[i][1] + (PATH[i + 1][1] - PATH[i][1]) * k, Math.atan2(PATH[i + 1][1] - PATH[i][1], PATH[i + 1][0] - PATH[i][0])];
     }
-    at -= seg[i];
+    at -= segs[i];
   }
-  return PATH[0];
+  return [...PATH[PATH.length - 1], 0];
 }
 
 export function startTitleScene(canvas) {
-  const ctx = canvas.getContext('2d');
+  const level = parseLevel({ map: MAP, id: 0, guards: [], equip: {} });
+  const bg = renderStatic(level);
+  const W = level.w * TILE;
+  const H = level.h * TILE;
   canvas.width = W;
   canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const drops = Array.from({ length: 70 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % H, v: 380 + (i % 7) * 40, l: 10 + (i % 5) * 4 }));
+  const dust = Array.from({ length: 40 }, (_, i) => ({ x: (i * 131) % W, y: (i * 71) % H, v: 6 + (i % 5) * 3, p: i }));
   const t0 = performance.now();
+  let prev = t0;
+
+  const person = (x, y, dir, coat, a, hat) => {
+    ctx.save();
+    ctx.translate(x * TILE, y * TILE);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(3, 4, 13, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.rotate(dir);
+    ctx.fillStyle = coat;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 6.5, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d9ae8e';
+    ctx.beginPath();
+    ctx.arc(1, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = hat;
+    ctx.beginPath();
+    ctx.ellipse(1.5, 0, 10, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
   const frame = (now) => {
-    if (!canvas.isConnected) return; // screen was left
+    if (!canvas.isConnected) return;
     const t = (now - t0) / 1000;
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#14120f';
-    ctx.fillRect(0, 0, W, H);
+    const dt = Math.min(0.05, (now - prev) / 1000);
+    prev = now;
+    ctx.drawImage(bg, 0, 0);
 
-    // searchlight
-    const gx = 560;
-    const gy = 40;
-    const sweep = Math.PI / 2 + Math.sin(t * 0.7) * 0.75;
-    const grad = ctx.createRadialGradient(gx, gy, 10, gx, gy, 520);
-    grad.addColorStop(0, 'rgba(255,232,160,0.5)');
-    grad.addColorStop(1, 'rgba(255,232,160,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(gx, gy);
-    ctx.arc(gx, gy, 520, sweep - 0.32, sweep + 0.32);
-    ctx.closePath();
-    ctx.fill();
-
-    // walls
-    ctx.fillStyle = '#2a2620';
-    ctx.strokeStyle = '#8b8272';
-    ctx.lineWidth = 1;
-    for (const [x, y, w, h] of WALLS) {
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+    // searchlights
+    for (const g of GUARDS) {
+      const a = g.base + Math.sin(t * g.speed + g.x) * 0.8;
+      const R = g.range * TILE;
+      const grad = ctx.createRadialGradient(g.x * TILE, g.y * TILE, 6, g.x * TILE, g.y * TILE, R);
+      grad.addColorStop(0, 'rgba(255,236,170,0.6)');
+      grad.addColorStop(1, 'rgba(255,236,170,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(g.x * TILE, g.y * TILE);
+      ctx.arc(g.x * TILE, g.y * TILE, R, a - 0.3, a + 0.3);
+      ctx.closePath();
+      ctx.fill();
+      person(g.x, g.y, a, '#20252b', 1, '#14181c');
     }
-    // guard
-    ctx.fillStyle = '#2a0b09';
-    ctx.strokeStyle = '#e23b2e';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(gx, gy, 11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
 
-    // loop clock: a hand that sweeps once per loop
-    const cx = 790;
-    const cy = 190;
-    ctx.strokeStyle = 'rgba(235,227,208,0.25)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 70, 0, Math.PI * 2);
-    ctx.stroke();
-    const ang = -Math.PI / 2 + ((t % LOOP) / LOOP) * Math.PI * 2;
-    ctx.strokeStyle = '#e23b2e';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(ang) * 64, cy + Math.sin(ang) * 64);
-    ctx.stroke();
-
-    // runner trail + shadow
+    // the runner and the shadow that repeats it
     const u = (t % LOOP) / LOOP;
-    const lag = 1.6 / LOOP;
-    const trail = ctx.createLinearGradient(0, 0, 0, 0);
-    void trail;
-    ctx.strokeStyle = 'rgba(157,180,196,0.35)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 6]);
+    const [sx, sy, sd] = pathAt(u - LAG / LOOP);
+    if (u > LAG / LOOP) person(sx, sy, sd, '#6f8696', 0.7, '#7f95a4');
+    const [rx, ry, rd] = pathAt(u);
+    person(rx, ry, rd, '#d9cfb8', 1, '#2b241c');
+    if (u < 0.02) {
+      ctx.strokeStyle = `rgba(226,59,46,${1 - u / 0.02})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(PATH[0][0] * TILE, PATH[0][1] * TILE, 12 + u * 1500, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // dust in the lamp light
+    ctx.fillStyle = 'rgba(255,230,180,0.35)';
+    for (const d of dust) {
+      d.y -= d.v * dt;
+      if (d.y < 0) d.y = H;
+      ctx.fillRect(d.x + Math.sin(t + d.p) * 8, d.y, 2, 2);
+    }
+    // rain
+    ctx.strokeStyle = 'rgba(180,210,255,0.22)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    PATH.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    for (const r of drops) {
+      r.y += r.v * dt;
+      r.x -= 60 * dt;
+      if (r.y > H) {
+        r.y = -r.l;
+        r.x = Math.random() * W;
+      }
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x + 3, r.y + r.l);
+    }
     ctx.stroke();
-    ctx.setLineDash([]);
 
-    const [sx, sy] = pathAt(u - lag);
-    ctx.fillStyle = 'rgba(157,180,196,0.55)';
-    ctx.beginPath();
-    ctx.arc(sx, sy, 12, 0, Math.PI * 2);
-    ctx.fill();
-    const [px, py] = pathAt(u);
-    ctx.fillStyle = '#f4ecd8';
-    ctx.beginPath();
-    ctx.arc(px, py, 11, 0, Math.PI * 2);
-    ctx.fill();
-
+    // distant lightning flicker
+    const fl = Math.max(0, Math.sin(t * 0.37) * Math.sin(t * 2.9) - 0.82) * 1.6;
+    if (fl > 0) {
+      ctx.fillStyle = `rgba(190,215,255,${fl * 0.18})`;
+      ctx.fillRect(0, 0, W, H);
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
