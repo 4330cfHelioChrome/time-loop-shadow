@@ -35,7 +35,7 @@ export function mountGame(root, app, levelIndex) {
   let shadows = [];
   let loopNo = 1;
   let world = new World(level, shadows);
-  let mode = 'play'; // play | pause | win
+  let mode = 'brief'; // brief (read the map and hint, clock stopped) | play | pause | win
   let pauseLeft = 0;
   let afterPause = null;
   let message = null;
@@ -59,6 +59,16 @@ export function mountGame(root, app, levelIndex) {
   const slots = Array.from({ length: MAX_SHADOWS }, () => h('span', { class: 'slot' }));
   const distorterBtn = h('span', { class: 'gear' });
   const overlay = h('div', { class: 'win hidden' });
+  // briefing: the map stays visible and the clock does not run until the player starts
+  const startBtn = h('button', { class: 'btn primary', onclick: () => beginLevel() }, L('Start', '시작'), h('small', {}, L(' (Enter)', ' (Enter)')));
+  const hintEl = h('p', { class: 'hint hidden' }, h('span', { class: 'note' }, L('NOTE', '메모')), hintText(def.hint));
+  const briefCard = h(
+    'div',
+    { class: 'briefing' },
+    h('div', { class: 'briefing-head' }, h('span', { class: 'note' }, L('BRIEFING', '브리핑')), h('strong', {}, `${L('FILE', '파일')} ${String(def.id).padStart(2, '0')} · ${levelName(def.name)}`)),
+    h('p', {}, hintText(def.hint)),
+    h('div', { class: 'briefing-foot' }, h('span', { class: 'dim' }, L('The 30 s loop starts when you press Start.', '시작을 누르면 30초 루프가 시작된다.')), startBtn),
+  );
   const kbtn = (key, text, fn) => h('button', { class: 'kbtn', onclick: fn }, h('span', { class: 'cap' }, key), h('span', { class: 'ktxt' }, text));
   const commitBtn = kbtn('F', L('Commit loop', '루프 확정'), () => commit());
 
@@ -74,7 +84,8 @@ export function mountGame(root, app, levelIndex) {
         : null,
     ),
     h('div', { class: 'stage-wrap' }, canvas, overlay),
-    h('p', { class: 'hint' }, h('span', { class: 'note' }, L('NOTE', '메모')), hintText(def.hint)),
+    briefCard,
+    hintEl,
     h(
       'div',
       { class: 'keybar' },
@@ -101,7 +112,17 @@ export function mountGame(root, app, levelIndex) {
     fx.rings.length = 0;
   }
 
+  function beginLevel() {
+    if (mode !== 'brief') return;
+    briefCard.classList.add('hidden');
+    hintEl.classList.remove('hidden');
+    sfx.click();
+    pending.interact = pending.distorter = false;
+    startLoop();
+  }
+
   function restartLevel() {
+    if (mode === 'brief') return;
     shadows = [];
     loopNo = 1;
     overlay.classList.add('hidden');
@@ -192,6 +213,13 @@ export function mountGame(root, app, levelIndex) {
   const MOVE_KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   function onKey(e) {
     if (e.repeat && e.code !== 'Space') return;
+    if (mode === 'brief') {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        beginLevel();
+      } else if (e.code === 'Escape') leave('title');
+      return;
+    }
     if (MOVE_KEYS[e.code]) {
       keys.add(MOVE_KEYS[e.code]);
       e.preventDefault();
