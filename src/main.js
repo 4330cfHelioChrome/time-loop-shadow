@@ -52,6 +52,7 @@ function mountTitle(root, app) {
   const CHAPTERS = {
     1: L('CH.1  TRAINING', '1장  훈련'), 11: L('CH.2  FIELD WORK', '2장  현장 작전'), 21: L('CH.3  DEEP INFILTRATION', '3장  심층 침투'), 31: L('CH.4  STAKEOUT', '4장  잠복'), 41: L('CH.5  BLACK MARKET', '5장  암시장'),
     51: L('CH.6  DEAD LETTER', '6장  사서함'), 61: L('CH.7  IRON CURTAIN', '7장  철의 장막'), 71: L('CH.8  SILENT PARTNER', '8장  침묵의 동료'), 81: L('CH.9  FINAL ACT', '9장  마지막 막'), 91: L('CH.10  ENDGAME', '10장  종반전'),
+    101: L('CH.11  SLEEPER CELL', '11장  잠복 요원'), 111: L('CH.12  ASHES', '12장  잿더미'), 121: L('CH.13  THE LONG NIGHT', '13장  긴 밤'),
   };
   const rows = LEVELS.map((l, i) => {
     const s = progress.stars[l.id] || 0;
