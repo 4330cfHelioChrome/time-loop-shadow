@@ -37,10 +37,6 @@ export const sfx = {
   plate: () => tone(300, 0.08, 'triangle', 0.05),
   door: () => tone(180, 0.18, 'sawtooth', 0.03, 90),
   freeze: () => tone(900, 0.4, 'sine', 0.05, -700),
-  anchor: () => {
-    tone(220, 0.1, 'square', 0.05);
-    later(() => tone(330, 0.12, 'square', 0.05), 90);
-  },
   auth: () => tone(1100, 0.07, 'sine', 0.05),
   authOk: () => [660, 880, 1320].forEach((f, i) => later(() => tone(f, 0.1, 'square', 0.05), i * 80)),
   commit: () => {
