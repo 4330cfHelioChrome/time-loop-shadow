@@ -59,7 +59,7 @@ function build(seed, difficulty) {
   const cost = (s) => (s.type === 'laser2' ? 4 : 1);
   const used = seps.reduce((n, s) => n + cost(s), 0);
   const rooms = seps.length + 1;
-  const minW = (i) => (i === 0 || i === rooms - 1 ? 3 : 2);
+  const minW = (i) => (i === 0 || i === rooms - 1 ? 4 : 3);
   let free = 18 - used - Array.from({ length: rooms }, (_, i) => minW(i)).reduce((a, b) => a + b, 0);
   if (free < 0) return null;
   const widths = Array.from({ length: rooms }, (_, i) => minW(i));
@@ -167,7 +167,7 @@ function build(seed, difficulty) {
   for (let room = 0; room < rooms; room += 1) {
     const [x0, x1] = roomCols[room];
     const width = x1 - x0 + 1;
-    if (width < 4 || R() < 0.45) continue;
+    if (width < 5 || R() < 0.5) continue;
     const bw = ri(2, Math.min(4, width - 2));
     const bh = ri(2, 3);
     const bx = R() < 0.5 ? x0 : x1 - bw + 1; // tucked into a corner of the room
