@@ -2,7 +2,7 @@
 import { store } from './safeStorage.js';
 
 const KEY = 'tls-lang';
-let lang = store.get(KEY) || ((navigator.language || '').startsWith('ko') ? 'ko' : 'en');
+let lang = store.get(KEY) || 'en'; // English unless the player picked Korean in Settings
 if (lang !== 'ko') lang = 'en';
 
 export const getLang = () => lang;
