@@ -28,7 +28,8 @@ const LETTERS = ['A', 'B', 'C'];
 function build(seed, difficulty, layout = 'row') {
   const R = rng(seed * 7919 + 13);
   const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
-  const fold = layout === 'fold';
+  const fold = layout !== 'row';
+  const quad = layout === 'quad';
   const g = Array.from({ length: 12 }, (_, y) => Array.from({ length: 20 }, (_, x) => (y === 0 || y === 11 || x === 0 || x === 19 ? '#' : '.')));
 
   // --- separators between rooms (in travel order)
@@ -37,7 +38,7 @@ function build(seed, difficulty, layout = 'row') {
   const nLaser = ri(difficulty > 0.5 ? 1 : 0, difficulty > 0.7 ? 3 : 2);
   const seps = [];
   for (let i = 0; i < nDoors; i += 1) seps.push({ type: 'door', letter: LETTERS[i] });
-  for (let i = 0; i < nLaser; i += 1) seps.push({ type: R() < 0.55 ? 'laser2' : 'laser1' });
+  for (let i = 0; i < nLaser; i += 1) seps.push({ type: R() < 0.55 && !quad ? 'laser2' : 'laser1' });
   if (R() < 0.3) seps.push({ type: 'gap' });
   if (wantAuth) seps.push({ type: 'auth' });
   for (let i = seps.length - 1; i > 0; i -= 1) {
@@ -60,16 +61,33 @@ function build(seed, difficulty, layout = 'row') {
 
   // --- bands: one band for the classic layout, two stacked floors (a snake) for 'fold'
   let bands;
-  let foldAt = -1;
+  const folds = []; // separator indexes that are stairs between floors
   if (fold) {
-    const cand = seps.map((s, i) => ({ s, i })).filter((c) => (c.s.type === 'door' || c.s.type === 'gap') && c.i > 0 && c.i < seps.length - 1);
-    if (!cand.length) return null;
-    foldAt = cand[ri(0, cand.length - 1)].i;
-    bands = [
-      { rooms: Array.from({ length: foldAt + 1 }, (_, i) => i), seps: Array.from({ length: foldAt }, (_, i) => i), y0: 1, y1: 4, reverse: false },
-      { rooms: Array.from({ length: rooms - foldAt - 1 }, (_, i) => foldAt + 1 + i), seps: Array.from({ length: seps.length - foldAt - 1 }, (_, i) => foldAt + 1 + i), y0: 6, y1: 10, reverse: true },
-    ];
-    for (let x = 1; x <= 18; x += 1) g[5][x] = '#';
+    const nb = layout === 'tower' ? 3 : 2;
+    const cand = seps.map((s, i) => ({ s, i })).filter((c) => (c.s.type === 'door' || c.s.type === 'gap') && c.i > 0 && c.i < seps.length - 1).map((c) => c.i);
+    if (quad) {
+      if (seps.length !== 3 || !cand.includes(1)) return null;
+      folds.push(1);
+    } else {
+      if (cand.length < nb - 1) return null;
+      while (folds.length < nb - 1) {
+        const c = cand[ri(0, cand.length - 1)];
+        if (!folds.includes(c) && folds.every((f) => Math.abs(f - c) > 0)) folds.push(c);
+      }
+      folds.sort((x, y) => x - y);
+      if (folds.some((f, i) => i > 0 && f - folds[i - 1] < 1)) return null;
+    }
+    const ys = nb === 3 ? [[1, 3], [5, 7], [9, 10]] : [[1, 4], [6, 10]];
+    const cuts = [-1, ...folds, seps.length];
+    bands = ys.map(([y0, y1], k) => ({
+      rooms: Array.from({ length: cuts[k + 1] - cuts[k] }, (_, i) => cuts[k] + 1 + i),
+      seps: Array.from({ length: cuts[k + 1] - cuts[k] - 1 }, (_, i) => cuts[k] + 1 + i),
+      y0,
+      y1,
+      reverse: k % 2 === 1,
+    }));
+    if (bands.some((bd) => !bd.rooms.length)) return null;
+    for (let k = 0; k < nb - 1; k += 1) for (let x = 1; x <= 18; x += 1) g[ys[k][1] + 1][x] = '#';
   } else {
     bands = [{ rooms: Array.from({ length: rooms }, (_, i) => i), seps: Array.from({ length: seps.length }, (_, i) => i), y0: 1, y1: 10, reverse: false }];
   }
@@ -77,6 +95,8 @@ function build(seed, difficulty, layout = 'row') {
   const cost = (s) => (s.type === 'laser2' ? 4 : 1);
   const forbid = new Set();
   const mark = (px, py) => forbid.add(`${px},${py}`);
+  let quadW = null;
+  let stairsFail = false;
   for (const band of bands) {
     const n = band.rooms.length;
     const used = band.seps.reduce((m, i) => m + cost(seps[i]), 0);
@@ -87,6 +107,10 @@ function build(seed, difficulty, layout = 'row') {
     while (free > 0) {
       widths[ri(0, n - 1)] += 1;
       free -= 1;
+    }
+    if (quad) {
+      if (band === bands[0]) quadW = widths.slice();
+      else widths.splice(0, widths.length, quadW[1], quadW[0]); // second floor runs backwards: same split column
     }
     // physical left-to-right order: rooms and separators interleaved (reversed for the return floor)
     const seq = [];
@@ -126,18 +150,20 @@ function build(seed, difficulty, layout = 'row') {
       for (let dx = -1; dx <= 4; dx += 1) for (let dy = -1; dy <= 1; dy += 1) mark(s.x + dx, s.opening + dy);
     }
   }
-  if (fold) {
-    // the stairs: an opening in the wall between the floors, where both end rooms overlap
-    const [a0, a1] = roomCols[foldAt];
-    const [b0, b1] = roomCols[foldAt + 1];
+  folds.forEach((f, k) => {
+    // the stairs: an opening in the wall between two floors, where both end rooms overlap
+    const [a0, a1] = roomCols[f];
+    const [b0, b1] = roomCols[f + 1];
     const lo = Math.max(a0, b0);
     const hi = Math.min(a1, b1);
-    if (hi < lo) return null;
+    if (hi < lo) { stairsFail = true; return; }
     const px = ri(lo, hi);
-    const s = seps[foldAt];
-    g[5][px] = s.type === 'door' ? s.letter : '.';
-    for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) mark(px + dx, 5 + dy);
-  }
+    const s = seps[f];
+    const wy = bands[k].y1 + 1;
+    g[wy][px] = s.type === 'door' ? s.letter : '.';
+    for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) mark(px + dx, wy + dy);
+  });
+  if (stairsFail) return null;
 
   const free_cell = (room) => {
     const [x0, x1] = roomCols[room];
@@ -263,7 +289,8 @@ while (pool.length < POOL && Date.now() - start < MAX_MS) {
   seed += 1;
   attempts += 1;
   const difficulty = (seed % 10) / 10;
-  const layout = Math.floor(seed / 10) % 2 === 0 ? 'fold' : 'row';
+  const pickL = Math.floor(seed / 10) % 10;
+  const layout = pickL < 2 ? 'row' : pickL < 5 ? 'fold' : pickL < 7 ? 'tower' : 'quad';
   const b = build(seed, difficulty, layout);
   if (!b || b.score < MIN_SCORE) continue;
   const mapKey = b.rows.join('');
