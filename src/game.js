@@ -35,7 +35,7 @@ export function mountGame(root, app, levelIndex) {
   let time = 0;
   const fx = { parts: [], rings: [] };
   const keys = new Set();
-  const pending = { interact: false, distorter: false, anchor: false };
+  const pending = { interact: false, distorter: false };
 
   // ---------------------------------------------------------------- DOM
   const canvas = h('canvas', { class: 'stage', width: W, height: H, 'aria-label': 'Facility, top view' });
@@ -45,7 +45,6 @@ export function mountGame(root, app, levelIndex) {
   const dial = h('div', { class: 'dial' }, h('span', { class: 'dial-in' }, timerText, h('small', {}, `/${LOOP_SECONDS}s`)));
   const slots = Array.from({ length: MAX_SHADOWS }, () => h('span', { class: 'slot' }));
   const distorterBtn = h('span', { class: 'gear' });
-  const anchorBtn = h('span', { class: 'gear' });
   const overlay = h('div', { class: 'win hidden' });
   const kbtn = (key, text, fn) => h('button', { class: 'kbtn', onclick: fn }, h('span', { class: 'cap' }, key), h('span', { class: 'ktxt' }, text));
   const commitBtn = kbtn('F', 'Commit loop', () => commit());
@@ -57,8 +56,8 @@ export function mountGame(root, app, levelIndex) {
       h('div', { class: 'hud-id' }, h('span', { class: 'hud-file' }, `FILE ${String(def.id).padStart(2, '0')} / ${String(LEVELS.length).padStart(2, '0')}`), h('strong', { class: 'hud-name' }, def.name)),
       h('div', { class: 'hud-clock' }, dial, h('span', { class: 'hud-loop' }, 'LOOP ', loopText)),
       h('div', { class: 'hud-slots' }, h('span', { class: 'hud-cap' }, 'SHADOWS'), h('div', { class: 'slots' }, ...slots)),
-      def.equip.distorter || def.equip.anchor
-        ? h('div', { class: 'hud-gear' }, h('span', { class: 'hud-cap' }, 'GEAR'), h('div', { class: 'gears' }, def.equip.distorter ? distorterBtn : null, def.equip.anchor ? anchorBtn : null))
+      def.equip.distorter
+        ? h('div', { class: 'hud-gear' }, h('span', { class: 'hud-cap' }, 'GEAR'), h('div', { class: 'gears' }, distorterBtn))
         : null,
     ),
     h('div', { class: 'stage-wrap' }, canvas, overlay),
@@ -75,7 +74,6 @@ export function mountGame(root, app, levelIndex) {
       { class: 'dim keys' },
       'MOVE  WASD / ARROWS',
       def.equip.distorter ? '   ·   Q DISTORTER' : '',
-      def.equip.anchor ? '   ·   E ANCHOR (on a plate)' : '',
       level.auth.length ? '   ·   SPACE AUTH POINT' : '',
     ),
   );
@@ -190,7 +188,6 @@ export function mountGame(root, app, levelIndex) {
       if (mode === 'pause') skipPause();
       else pending.interact = true;
     } else if (e.code === 'KeyQ') pending.distorter = true;
-    else if (e.code === 'KeyE') pending.anchor = true;
     else if (e.code === 'KeyF') commit();
     else if (e.code === 'KeyR') restartLevel();
     else if (e.code === 'Escape') leave('title');
@@ -235,9 +232,6 @@ export function mountGame(root, app, levelIndex) {
         sfx.authOk();
         flash = 0.25;
         flashColor = '95,230,255';
-      } else if (ev.kind === 'anchor') {
-        sfx.anchor();
-        fx.rings.push({ x: cx, y: cy, radius: 8, life: 0.6, max: 0.6, color: '#9db4c4' });
       }
     }
   }
@@ -255,7 +249,6 @@ export function mountGame(root, app, levelIndex) {
       el.replaceChildren(h('span', { class: 'cap' }, key), h('span', {}, name), h('em', {}, used ? 'USED' : 'READY'));
     };
     set(distorterBtn, 'Q', 'Distorter', world.player.used.distorter);
-    set(anchorBtn, 'E', 'Anchor', world.player.used.anchor);
     commitBtn.disabled = mode !== 'play' || world.t === 0;
   }
 
@@ -275,9 +268,8 @@ export function mountGame(root, app, levelIndex) {
           dy: (keys.has('d') ? 1 : 0) - (keys.has('u') ? 1 : 0),
           interact: pending.interact,
           distorter: pending.distorter,
-          anchor: pending.anchor,
         };
-        pending.interact = pending.distorter = pending.anchor = false;
+        pending.interact = pending.distorter = false;
         world.step(input);
         applyEvents();
       }
