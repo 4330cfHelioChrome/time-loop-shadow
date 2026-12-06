@@ -32,9 +32,9 @@ function build(seed, difficulty) {
   const g = Array.from({ length: 12 }, (_, y) => Array.from({ length: 20 }, (_, x) => (y === 0 || y === 11 || x === 0 || x === 19 ? '#' : '.')));
 
   // --- separators between rooms
-  const nDoors = Math.min(3, ri(difficulty < 0.3 ? 1 : 1, difficulty < 0.6 ? 2 : 3));
-  const wantAuth = difficulty > 0.35 && R() < 0.5;
-  const nLaser = difficulty > 0.15 ? ri(0, difficulty > 0.6 ? 2 : 1) : 0;
+  const nDoors = ri(2, 3);
+  const wantAuth = R() < 0.35 + difficulty * 0.3;
+  const nLaser = ri(difficulty > 0.5 ? 1 : 0, difficulty > 0.7 ? 3 : 2);
   const seps = [];
   for (let i = 0; i < nDoors; i += 1) seps.push({ type: 'door', letter: LETTERS[i] });
   for (let i = 0; i < nLaser; i += 1) seps.push({ type: R() < 0.55 ? 'laser2' : 'laser1' });
@@ -163,35 +163,37 @@ function build(seed, difficulty) {
   }
   if (plan.length - 1 > 4) return null;
 
-  // --- pillars and stubs for variety
-  const pillars = ri(2, 6 + Math.floor(difficulty * 4));
-  for (let k = 0; k < pillars; k += 1) {
-    const room = ri(0, rooms - 1);
+  // --- closets: wall blocks attached to the top or bottom wall (never free-standing)
+  for (let room = 0; room < rooms; room += 1) {
     const [x0, x1] = roomCols[room];
-    const px = ri(x0, x1);
-    const py = ri(1, 10);
-    if (g[py][px] === '.' && !forbid.has(`${px},${py}`)) {
-      g[py][px] = '#';
-      if (R() < 0.4 && g[py + 1]?.[px] === '.' && !forbid.has(`${px},${py + 1}`) && py + 1 <= 10) g[py + 1][px] = '#';
-    }
+    const width = x1 - x0 + 1;
+    if (width < 4 || R() < 0.45) continue;
+    const bw = ri(2, Math.min(4, width - 2));
+    const bh = ri(2, 3);
+    const bx = R() < 0.5 ? x0 : x1 - bw + 1; // tucked into a corner of the room
+    const top = R() < 0.5;
+    const by0 = top ? 1 : 10 - bh + 1;
+    let ok = true;
+    for (let yy = by0 - 1; yy <= by0 + bh; yy += 1) for (let xx = bx - 1; xx <= bx + bw; xx += 1) if (forbid.has(`${xx},${yy}`) || ['S', 'E', 'x'].includes(g[yy]?.[xx]) || /[abc]/.test(g[yy]?.[xx] ?? '')) ok = false;
+    if (!ok) continue;
+    for (let yy = by0; yy < by0 + bh; yy += 1) for (let xx = bx; xx < bx + bw; xx += 1) g[yy][xx] = '#';
   }
 
   // --- guards
   const guards = [];
-  const nGuards = difficulty > 0.25 && R() < 0.2 + difficulty * 0.55 ? ri(1, difficulty > 0.7 ? 2 : 1) : 0;
+  const nGuards = R() < 0.3 + difficulty * 0.5 ? ri(1, difficulty > 0.6 ? 3 : 2) : 0;
   for (let k = 0; k < nGuards; k += 1) {
     const room = ri(1, rooms - 1);
     const [x0, x1] = roomCols[room];
-    const gx = ri(x0, x1);
-    if (g[1][gx] !== '.' || g[10][gx] !== '.') continue;
+    let gx = -1;
+    for (let t = 0; t < 12 && gx < 0; t += 1) {
+      const cx = ri(x0, x1);
+      if (Array.from({ length: 10 }, (_, y) => g[y + 1][cx]).every((c) => c === '.')) gx = cx;
+    }
+    if (gx < 0) continue;
     const down = R() < 0.5;
     guards.push({ path: down ? [[gx, 1], [gx, 10]] : [[gx, 10], [gx, 1]], speed: Number((1.7 + R() * 0.7).toFixed(1)), range: Number((3.5 + R() * 1.5).toFixed(1)), fov: ri(55, 80) });
   }
-  // clear any pillar that sits in a guard's column so patrols are not cut
-  guards.forEach((gd) => {
-    const gx = gd.path[0][0];
-    for (let y = 1; y <= 10; y += 1) if (g[y][gx] === '#') g[y][gx] = '.';
-  });
 
   const rows = g.map((r) => r.join(''));
   const feats = [];
@@ -206,42 +208,52 @@ function build(seed, difficulty) {
     auth: 'The vault door needs every terminal pressed (SPACE) within the same second.',
   };
   const hint = feats.map((f) => hintParts[f]).join(' ') || 'Find the way out.';
-  const score = plan.length * 3 + seps.filter((s) => s.type === 'laser1').length * 2 + seps.filter((s) => s.type === 'laser2').length * 4 + guards.length * 4 + (authIdx >= 0 ? 4 : 0);
+  const laserCols = seps.reduce((n, s) => n + (s.type === 'laser2' ? 2 : s.type === 'laser1' ? 1 : 0), 0);
+  const score = plan.length * 3 + laserCols * 1.5 + guards.length * 4 + (authIdx >= 0 ? 4 : 0);
   void shadowsNeeded;
   return { rows, plan, guards, hint, score, par: plan.length - 1 };
 }
 
 const taken = new Set(GENERATED.map((l) => l.name));
 const seen = new Set(GENERATED.map((l) => l.map.join('')));
-const out = [];
+const POOL = COUNT * 2;
+const MIN_SCORE = 16; // the hand-made levels 20-30 score 15-28
+const pool = [];
 const start = Date.now();
 let seed = 1;
 let attempts = 0;
-while (out.length < COUNT && Date.now() - start < MAX_MS) {
+while (pool.length < POOL && Date.now() - start < MAX_MS) {
   seed += 1;
   attempts += 1;
-  const difficulty = Math.min(1, (out.length / COUNT) * 0.9 + (seed % 5) * 0.03);
+  const difficulty = (seed % 10) / 10;
   const b = build(seed, difficulty);
-  if (!b) continue;
+  if (!b || b.score < MIN_SCORE) continue;
   const mapKey = b.rows.join('');
   if (seen.has(mapKey)) continue;
   const def = { par: b.par, equip: {}, map: b.rows, guards: b.guards };
   const runs = solve(def, b.plan, 700);
   if (!runs) continue;
   if (minimal(def, runs).length) continue;
-  const R2 = rng(seed);
+  seen.add(mapKey);
+  pool.push({ hint: b.hint, par: b.par, equip: {}, map: b.rows, guards: b.guards, solution: runs, score: b.score, seed });
+  if (pool.length % 10 === 0) console.log(`pool ${pool.length}/${POOL} (seed ${seed}, ${attempts} attempts)`);
+}
+pool.sort((a, c) => a.score - c.score || a.seed - c.seed);
+// keep an even spread from the easiest to the hardest of the pool
+const out = [];
+for (let i = 0; i < COUNT && pool.length; i += 1) {
+  const l = pool[Math.min(pool.length - 1, Math.round((i * (pool.length - 1)) / Math.max(1, COUNT - 1)))];
+  if (out.includes(l)) continue;
+  const R2 = rng(l.seed);
   let name;
-  for (let t = 0; t < 50; t += 1) {
+  for (let t = 0; t < 80; t += 1) {
     name = `${ADJ[Math.floor(R2() * ADJ.length)]} ${NOUN[Math.floor(R2() * NOUN.length)]}`;
     if (!taken.has(name)) break;
   }
   if (taken.has(name)) continue;
   taken.add(name);
-  seen.add(mapKey);
-  out.push({ name, hint: b.hint, par: b.par, equip: {}, map: b.rows, guards: b.guards, solution: runs, score: b.score });
-  if (out.length % 5 === 0) console.log(`${out.length}/${COUNT} (seed ${seed}, ${attempts} attempts)`);
-  if (out.length % 10 === 0) writeFileSync(new URL('../src/levels-gen2.js', import.meta.url), `// Generated by scripts/gen-random.mjs. Do not edit by hand.\nexport const GENERATED2 = ${JSON.stringify(out)};\n`);
+  out.push({ ...l, name });
 }
-out.sort((a, c) => a.score - c.score);
-writeFileSync(new URL('../src/levels-gen2.js', import.meta.url), `// Generated by scripts/gen-random.mjs. Do not edit by hand.\nexport const GENERATED2 = ${JSON.stringify(out)};\n`);
-console.log('done', out.length, 'levels in', attempts, 'attempts');
+console.log('scores', out.map((l) => Math.round(l.score)).join(' '));
+writeFileSync(new URL('../src/levels-gen2.js', import.meta.url), `// Generated by scripts/gen-random.mjs. Do not edit by hand.\nexport const GENERATED2 = ${JSON.stringify(out.map(({ seed: _s, ...l }) => l))};\n`);
+console.log('done', out.length, 'levels from a pool of', pool.length, 'in', attempts, 'attempts');
