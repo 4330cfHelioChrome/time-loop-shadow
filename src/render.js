@@ -227,30 +227,34 @@ export function renderStatic(level) {
     g.strokeRect(rx + 10, ry + 10, rw - 20, rh - 20);
   });
 
-  // walls
+  // light comes from the top-left: walls cast a soft shadow towards the bottom-right
+  {
+    const mask = document.createElement('canvas');
+    mask.width = cv.width;
+    mask.height = cv.height;
+    const m = mask.getContext('2d');
+    const paintWalls = (ox, oy) => {
+      for (let y = 0; y < level.h; y += 1) for (let x = 0; x < level.w; x += 1) if (level.rows[y][x] === '#') m.fillRect(x * TILE + ox, y * TILE + oy, TILE, TILE);
+    };
+    m.fillStyle = '#000';
+    paintWalls(12, 14);
+    g.save();
+    g.filter = 'blur(7px)';
+    g.globalAlpha = 0.8;
+    g.drawImage(mask, 0, 0);
+    g.restore();
+    m.clearRect(0, 0, mask.width, mask.height);
+    paintWalls(0, 0);
+    g.save();
+    g.filter = 'blur(5px)'; // soft contact shadow all around
+    g.globalAlpha = 0.35;
+    g.drawImage(mask, 0, 0);
+    g.restore();
+  }
+
+  // walls (drawn after the shadows so they stay crisp)
   for (let y = 0; y < level.h; y += 1) for (let x = 0; x < level.w; x += 1) if (level.rows[y][x] === '#') wallCell(g, level, x, y);
   for (let y = 0; y < level.h; y += 1) for (let x = 0; x < level.w; x += 1) if (level.rows[y][x] === '#') wallDecor(g, level, x, y);
-
-  // ambient occlusion: walls darken the floor next to them
-  for (let y = 0; y < level.h; y += 1) {
-    for (let x = 0; x < level.w; x += 1) {
-      if (level.rows[y][x] === '#') continue;
-      const X = x * TILE;
-      const Y = y * TILE;
-      const edge = (cond, x0, y0, x1, y1, rx, ry, rw, rh) => {
-        if (!cond) return;
-        const gr = g.createLinearGradient(x0, y0, x1, y1);
-        gr.addColorStop(0, 'rgba(0,0,0,0.6)');
-        gr.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = gr;
-        g.fillRect(rx, ry, rw, rh);
-      };
-      edge(isWall(level, x, y - 1), X, Y, X, Y + 16, X, Y, TILE, 16);
-      edge(isWall(level, x - 1, y), X, Y, X + 14, Y, X, Y, 14, TILE);
-      edge(isWall(level, x, y + 1), X, Y + TILE, X, Y + TILE - 8, X, Y + TILE - 8, TILE, 8);
-      edge(isWall(level, x + 1, y), X + TILE, Y, X + TILE - 8, Y, X + TILE - 8, Y, 8, TILE);
-    }
-  }
 
   // warm lamp pools
   for (const room of rooms) {
@@ -275,10 +279,14 @@ function figure(ctx, x, y, dir, o) {
   ctx.save();
   ctx.translate(px(x), px(y));
   ctx.globalAlpha = o.alpha ?? 1;
-  // drop shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  // soft drop shadow, same light direction as the walls
+  const sg = ctx.createRadialGradient(5, 7, 2, 5, 7, 17);
+  sg.addColorStop(0, 'rgba(0,0,0,0.55)');
+  sg.addColorStop(0.6, 'rgba(0,0,0,0.28)');
+  sg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sg;
   ctx.beginPath();
-  ctx.ellipse(3, 4, 13, 11, 0, 0, Math.PI * 2);
+  ctx.arc(5, 7, 17, 0, Math.PI * 2);
   ctx.fill();
   ctx.rotate(dir);
   // shoulders
@@ -479,6 +487,11 @@ function drawDoor(ctx, level, letter, cells, open) {
       ctx.fillRect(X, Y, 4, TILE);
       ctx.fillRect(X + TILE - 4, Y, 4, TILE);
     } else {
+      const sh = ctx.createLinearGradient(X + TILE - 4, 0, X + TILE + 8, 0);
+      sh.addColorStop(0, 'rgba(0,0,0,0.45)');
+      sh.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(X + TILE - 4, Y + 4, 12, TILE);
       const g = ctx.createLinearGradient(X, Y, X + TILE, Y + TILE);
       g.addColorStop(0, '#8a8c8e');
       g.addColorStop(0.5, '#5b5e61');
