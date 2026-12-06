@@ -66,8 +66,8 @@ const specs = [];
     map: out(g),
     equip: {},
     guards: [
-      { path: [[11, 1], [11, 10]], speed: 2.2, range: 5, fov: 70 },
-      { path: [[14, 10], [14, 1]], speed: 2.2, range: 5, fov: 70 },
+      { path: [[11, 1], [11, 10]], speed: 2.2, range: 4.5, fov: 56 },
+      { path: [[14, 10], [14, 1]], speed: 2.2, range: 4.5, fov: 56 },
     ],
     plan: [run(['to', 3, 8], ['commit']), run(['to', 16, 9], ['commit']), run(['to', 18, 5])],
   });
@@ -210,9 +210,9 @@ const specs = [];
     hint: 'Three guards share the long hall. Look for the moment all three are facing away; shadows repeat the same gap.',
     map: out(g),
     guards: [
-      { path: [[9, 1], [9, 10]], speed: 1.8, range: 3.5, fov: 60 },
-      { path: [[11, 10], [11, 1]], speed: 1.8, range: 3.5, fov: 60 },
-      { path: [[13, 1], [13, 10]], speed: 1.8, range: 3.5, fov: 60 },
+      { path: [[9, 1], [9, 10]], speed: 1.5, range: 3, fov: 50 },
+      { path: [[11, 10], [11, 1]], speed: 1.5, range: 3, fov: 50 },
+      { path: [[13, 1], [13, 10]], speed: 1.5, range: 3, fov: 50 },
     ],
     plan: [run(['to', 2, 2], ['commit']), run(['to', 13, 9], ['commit']), run(['to', 18, 5])],
   });
@@ -311,7 +311,7 @@ const specs = [];
     name: 'DEEP COVER',
     hint: 'Beams first, then a guard patrolling the vault hall. Two crossings of the beams, two crossings of the hall: all of them have to be perfectly timed.',
     map: out(g),
-    guards: [{ path: [[13, 1], [13, 10]], speed: 2.4, range: 5.5, fov: 80 }],
+    guards: [{ path: [[13, 1], [13, 10]], speed: 2, range: 4.5, fov: 64 }],
     plan: [run(['to', 6, 2], ['commit']), run(['to', 16, 9], ['commit']), run(['to', 18, 5])],
   });
 }
