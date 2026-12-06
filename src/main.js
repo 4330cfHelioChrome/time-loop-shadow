@@ -23,7 +23,7 @@ function mountTitle(root, app) {
 
   const rows = LEVELS.map((l, i) => {
     const s = progress.stars[l.id] || 0;
-    const tags = [l.equip.distorter ? 'DISTORTER' : '', l.equip.anchor ? 'ANCHOR' : '', Object.keys(parseTags(l)).join(' ')]
+    const tags = [l.equip.distorter ? 'DISTORTER' : '', Object.keys(parseTags(l)).join(' ')]
       .filter(Boolean)
       .join(' / ');
     return h(
@@ -45,7 +45,7 @@ function mountTitle(root, app) {
 
   const cleared = LEVELS.filter((l) => progress.stars[l.id]).length;
   const starSum = LEVELS.reduce((n, l) => n + (progress.stars[l.id] || 0), 0);
-  const brief = h('p', { class: 'brief' }, 'Hover a file to read the briefing. Keys 1-6 open a file, Enter continues.');
+  const brief = h('p', { class: 'brief' }, 'Hover a file to read the briefing. Keys 1-9 and 0 open a file, Enter continues.');
   rows.forEach((row, i) => {
     row.style.setProperty('--i', i);
     const show = () => (brief.textContent = LEVELS[i].hint);
@@ -59,9 +59,9 @@ function mountTitle(root, app) {
   };
   const onKey = (e) => {
     if (!root.isConnected || !document.querySelector('.home')) return document.removeEventListener('keydown', onKey);
-    if (/^[1-9]$/.test(e.key) && LEVELS[Number(e.key) - 1]) {
+    if (/^[0-9]$/.test(e.key) && LEVELS[(Number(e.key) || 10) - 1]) {
       sfx.click();
-      app.level = Number(e.key) - 1;
+      app.level = (Number(e.key) || 10) - 1;
       app.go('game');
     } else if (e.key === 'Enter' && document.activeElement === document.body) start();
   };
