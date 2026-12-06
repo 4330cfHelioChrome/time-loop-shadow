@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { GENERATED as PREVIOUS } from '../src/levels-gen.js';
 import { parseLevel } from '../src/sim.js';
-import { minimal, solve } from './solver.mjs';
+import { minimal, solve, tolerance } from './solver.mjs';
 import { SPECS } from './levels-spec.mjs';
 
 const levels = [];
@@ -16,7 +16,8 @@ SPECS.filter((s) => !process.env.ONLY || process.env.ONLY.split(',').includes(s.
     return;
   }
   const def = { name: spec.name, hint: spec.hint, par: spec.plan.length - 1, equip: spec.equip || {}, map: rows, guards: spec.guards || [] };
-  const runs = solve(def, spec.plan);
+  // prefer a solution with room for human timing; fall back to any solution
+  const runs = solve(def, spec.plan, 1500, 6) || solve(def, spec.plan);
   if (!runs) {
     console.error(`NO SOLUTION ${spec.name}`);
     failures += 1;
@@ -25,7 +26,7 @@ SPECS.filter((s) => !process.env.ONLY || process.env.ONLY.split(',').includes(s.
   const skippable = minimal(def, runs);
   if (skippable.length) console.warn(`WARN ${spec.name}: still wins without run(s) ${skippable.join(',')}`);
   levels.push({ ...def, solution: runs });
-  console.log(`ok ${spec.name} (par ${def.par})`);
+  console.log(`ok ${spec.name} (par ${def.par}, tolerance ${tolerance(parseLevel(def), runs, 15)} ticks)`);
 });
 // with ONLY set, keep the other levels as they were
 if (process.env.ONLY) {
