@@ -20,6 +20,7 @@ h1, h2, h3, p { margin: 0; }
 .bad { color: var(--red); }
 .hidden { display: none !important; }
 
+.logo-img { display: block; width: min(440px, 90vw); height: auto; margin: 0 auto; filter: drop-shadow(0 0 14px rgba(95,230,255,0.35)); }
 .logo { font-size: clamp(28px, 7vw, 54px); letter-spacing: 0.1em; text-align: center; margin: 18px 0 4px; color: var(--cyan); text-shadow: 0 0 14px rgba(95,230,255,0.5); }
 .pitch { max-width: 66ch; }
 .label { color: var(--amber); font-size: 13px; letter-spacing: 0.08em; }
