@@ -17,6 +17,11 @@ const MSG = {
 
 export const starsFor = (shadowsUsed, par) => (shadowsUsed <= par ? 3 : shadowsUsed <= par + 1 ? 2 : 1);
 
+// on touch screens the hints talk about the on-screen buttons instead of keys
+const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
+const hintText = (text) =>
+  isTouch() ? text.replace(/press F to commit/gi, 'tap COMMIT').replace(/press Q/gi, 'tap BLIND').replace(/\(SPACE\)/g, '(USE button)').replace(/press F/gi, 'tap COMMIT') : text;
+
 export function mountGame(root, app, levelIndex) {
   const def = LEVELS[levelIndex];
   const level = parseLevel(def);
@@ -35,6 +40,7 @@ export function mountGame(root, app, levelIndex) {
   let time = 0;
   const fx = { parts: [], rings: [] };
   const keys = new Set();
+  const touch = { dx: 0, dy: 0 };
   const pending = { interact: false, distorter: false };
 
   // ---------------------------------------------------------------- DOM
@@ -61,7 +67,7 @@ export function mountGame(root, app, levelIndex) {
         : null,
     ),
     h('div', { class: 'stage-wrap' }, canvas, overlay),
-    h('p', { class: 'hint' }, h('span', { class: 'note' }, 'NOTE'), def.hint),
+    h('p', { class: 'hint' }, h('span', { class: 'note' }, 'NOTE'), hintText(def.hint)),
     h(
       'div',
       { class: 'keybar' },
@@ -201,6 +207,65 @@ export function mountGame(root, app, levelIndex) {
   document.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', () => keys.clear());
 
+  // ---------------------------------------------------------------- touch controls (shown on phones and tablets)
+  {
+    const knob = h('div', { class: 'tc-knob' });
+    const pad = h('div', { class: 'tc-pad' }, knob);
+    let padId = null;
+    const setStick = (e) => {
+      const r = pad.getBoundingClientRect();
+      let vx = e.clientX - (r.left + r.width / 2);
+      let vy = e.clientY - (r.top + r.height / 2);
+      const max = r.width / 2 - 10;
+      const len = Math.hypot(vx, vy);
+      if (len > max) {
+        vx = (vx / len) * max;
+        vy = (vy / len) * max;
+      }
+      knob.style.transform = `translate(${vx}px, ${vy}px)`;
+      const dead = max * 0.28;
+      if (len > dead) {
+        // 360 degree movement: the exact stick direction
+        touch.dx = vx / len;
+        touch.dy = vy / len;
+      } else {
+        touch.dx = 0;
+        touch.dy = 0;
+      }
+    };
+    const release = () => {
+      padId = null;
+      touch.dx = 0;
+      touch.dy = 0;
+      knob.style.transform = 'translate(0, 0)';
+    };
+    pad.addEventListener('pointerdown', (e) => {
+      padId = e.pointerId;
+      pad.setPointerCapture(e.pointerId);
+      setStick(e);
+      e.preventDefault();
+    });
+    pad.addEventListener('pointermove', (e) => e.pointerId === padId && setStick(e));
+    pad.addEventListener('pointerup', release);
+    pad.addEventListener('pointercancel', release);
+    const tbtn = (label, cls, fn) => {
+      const b = h('button', { class: `tc-btn ${cls}`, type: 'button' }, label);
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        fn();
+      });
+      return b;
+    };
+    const acts = h(
+      'div',
+      { class: 'tc-acts' },
+      level.auth.length ? tbtn('USE', 'use', () => (mode === 'pause' ? skipPause() : (pending.interact = true))) : null,
+      def.equip.distorter ? tbtn('BLIND', 'blind', () => (pending.distorter = true)) : null,
+      tbtn('COMMIT', 'commit', () => commit()),
+    );
+    root.append(h('div', { class: 'tc' }, pad, acts));
+  }
+
   function skipPause() {
     if (mode === 'pause' && pauseLeft < 1.2) pauseLeft = 0;
   }
@@ -264,8 +329,8 @@ export function mountGame(root, app, levelIndex) {
       while (acc >= STEP && !world.over) {
         acc -= STEP;
         const input = {
-          dx: (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0),
-          dy: (keys.has('d') ? 1 : 0) - (keys.has('u') ? 1 : 0),
+          dx: touch.dx || (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0),
+          dy: touch.dy || (keys.has('d') ? 1 : 0) - (keys.has('u') ? 1 : 0),
           interact: pending.interact,
           distorter: pending.distorter,
         };

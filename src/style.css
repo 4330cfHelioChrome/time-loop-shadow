@@ -128,3 +128,32 @@ h1, h2, h3, p { margin: 0; }
 .files { max-height: min(56vh, 520px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8d8470 transparent; }
 .chapter { font-family: var(--type); font-size: 11px; font-weight: bold; letter-spacing: 0.3em; color: #fff; background: #1a1612; padding: 2px 8px; margin: 8px 0 2px; width: max-content; }
 .chapter:first-child { margin-top: 0; }
+
+/* touch controls: only on touch screens */
+.tc { display: none; }
+@media (pointer: coarse) {
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  .screen-game { padding-bottom: 200px !important; }
+  .keybar .kbtn:first-child, .keys { display: none; }
+  .keybar { grid-template-columns: 1fr 1fr; }
+  .kbtn .cap { display: none; }
+  .tc { display: flex; justify-content: space-between; align-items: flex-end; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); pointer-events: none; }
+  .tc > * { pointer-events: auto; touch-action: none; }
+  .tc-pad { position: relative; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(235,227,208,0.12), rgba(235,227,208,0.04)); border: 2px solid rgba(235,227,208,0.45); }
+  .tc-knob { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: #ebe3d0; box-shadow: 0 4px 0 #000; opacity: 0.85; }
+  .tc-acts { display: flex; flex-direction: column-reverse; gap: 12px; align-items: flex-end; }
+  .tc-btn { font-family: var(--type); font-weight: bold; letter-spacing: 0.08em; font-size: 14px; min-width: 96px; height: 56px; padding: 0 14px; color: #fff; background: rgba(11,10,9,0.85); border: 2px solid var(--text); border-radius: 28px; box-shadow: 0 4px 0 #000; touch-action: none; }
+  .tc-btn.commit { background: var(--red); border-color: var(--red); height: 64px; }
+  .tc-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+  .hud { padding: 8px 10px; gap: 6px 12px; }
+  .hud-name { font-size: 22px; }
+  .dial { width: 54px; height: 54px; }
+  .hint { font-size: 13px; min-height: 0; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .screen-game { padding-bottom: 12px !important; }
+  .stage { max-height: calc(100vh - 150px); width: auto; max-width: 100%; margin: 0 auto; }
+  .tc { padding-bottom: 10px; }
+  .tc-pad { width: 130px; height: 130px; }
+}
+@media (max-width: 640px) { .home-title { font-size: clamp(56px, 18vw, 96px); } }

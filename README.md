@@ -15,7 +15,7 @@ npm run check   # plays every level's scripted solution headlessly, and checks t
 
 ## Controls
 
-WASD / arrows move, SPACE press an auth point, Q Time Distorter, F commit the loop, R restart the level, ESC menu.
+Touch screens get an on-screen joystick plus USE / BLIND / COMMIT buttons. Keyboard: WASD / arrows move, SPACE press an auth point, Q Time Distorter, F commit the loop, R restart the level, ESC menu.
 
 ## Files
 
