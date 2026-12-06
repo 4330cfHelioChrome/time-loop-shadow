@@ -83,6 +83,10 @@ export const GENERATED = [
    ],
    [
     [
+     "until",
+     0.5
+    ],
+    [
      "goto",
      3.5,
      5.5
@@ -804,7 +808,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -828,7 +832,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -867,7 +871,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -891,7 +895,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -965,7 +969,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -989,7 +993,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -1081,8 +1085,8 @@ export const GENERATED = [
      ]
     ],
     "speed": 2.2,
-    "range": 5,
-    "fov": 70
+    "range": 4.5,
+    "fov": 56
    },
    {
     "path": [
@@ -1096,8 +1100,8 @@ export const GENERATED = [
      ]
     ],
     "speed": 2.2,
-    "range": 5,
-    "fov": 70
+    "range": 4.5,
+    "fov": 56
    }
   ],
   "solution": [
@@ -1127,6 +1131,10 @@ export const GENERATED = [
     ]
    ],
    [
+    [
+     "until",
+     0.5
+    ],
     [
      "goto",
      3.5,
@@ -1354,7 +1362,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -1378,7 +1386,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -1402,7 +1410,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     4.52
+     4.77
     ],
     [
      "goto",
@@ -1426,7 +1434,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     6.03
+     6.27
     ],
     [
      "goto",
@@ -1455,7 +1463,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -1479,7 +1487,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -1503,7 +1511,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     4.52
+     4.77
     ],
     [
      "goto",
@@ -1527,7 +1535,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     6.03
+     6.27
     ],
     [
      "goto",
@@ -1605,6 +1613,10 @@ export const GENERATED = [
    ],
    [
     [
+     "until",
+     0.5
+    ],
+    [
      "goto",
      3.5,
      5.5
@@ -1645,6 +1657,10 @@ export const GENERATED = [
    ],
    [
     [
+     "until",
+     0.5
+    ],
+    [
      "goto",
      3.5,
      5.5
@@ -1671,7 +1687,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.25
     ],
     [
      "goto",
@@ -1745,7 +1761,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.25
     ],
     [
      "goto",
@@ -1779,7 +1795,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     4.52
+     4.77
     ],
     [
      "goto",
@@ -1933,7 +1949,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     2.4
+     4.75
     ],
     [
      "goto",
@@ -1957,7 +1973,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3
+     6.27
     ],
     [
      "goto",
@@ -2169,7 +2185,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     18.03
+     18.28
     ],
     [
      "goto",
@@ -2247,6 +2263,10 @@ export const GENERATED = [
    ],
    [
     [
+     "until",
+     0.5
+    ],
+    [
      "goto",
      3.5,
      5.5
@@ -2303,7 +2323,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     2.1
+     4.75
     ],
     [
      "goto",
@@ -2327,7 +2347,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     6.27
     ],
     [
      "goto",
@@ -2466,7 +2486,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     21.03
+     21.28
     ],
     [
      "goto",
@@ -2613,6 +2633,10 @@ export const GENERATED = [
     ]
    ],
    [
+    [
+     "until",
+     1.5
+    ],
     [
      "goto",
      3.5,
@@ -3288,6 +3312,10 @@ export const GENERATED = [
    ],
    [
     [
+     "until",
+     2
+    ],
+    [
      "goto",
      3.5,
      2.5
@@ -3557,9 +3585,9 @@ export const GENERATED = [
       10
      ]
     ],
-    "speed": 1.8,
-    "range": 3.5,
-    "fov": 60
+    "speed": 1.5,
+    "range": 3,
+    "fov": 50
    },
    {
     "path": [
@@ -3572,9 +3600,9 @@ export const GENERATED = [
       1
      ]
     ],
-    "speed": 1.8,
-    "range": 3.5,
-    "fov": 60
+    "speed": 1.5,
+    "range": 3,
+    "fov": 50
    },
    {
     "path": [
@@ -3587,9 +3615,9 @@ export const GENERATED = [
       10
      ]
     ],
-    "speed": 1.8,
-    "range": 3.5,
-    "fov": 60
+    "speed": 1.5,
+    "range": 3,
+    "fov": 50
    }
   ],
   "solution": [
@@ -3616,7 +3644,7 @@ export const GENERATED = [
    [
     [
      "until",
-     1.5
+     8.5
     ],
     [
      "goto",
@@ -3700,7 +3728,7 @@ export const GENERATED = [
    [
     [
      "until",
-     1
+     8.5
     ],
     [
      "goto",
@@ -3863,6 +3891,10 @@ export const GENERATED = [
    ],
    [
     [
+     "until",
+     2
+    ],
+    [
      "goto",
      3.5,
      2.5
@@ -3919,7 +3951,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.5
+     6.25
     ],
     [
      "goto",
@@ -4132,7 +4164,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -4151,7 +4183,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -4170,7 +4202,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     4.52
+     4.77
     ],
     [
      "goto",
@@ -4204,7 +4236,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -4223,7 +4255,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -4242,7 +4274,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     4.52
+     4.77
     ],
     [
      "goto",
@@ -4316,7 +4348,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -4335,7 +4367,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -4354,7 +4386,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     4.52
+     4.77
     ],
     [
      "goto",
@@ -4479,7 +4511,7 @@ export const GENERATED = [
    [
     [
      "until",
-     1
+     0.5
     ],
     [
      "goto",
@@ -4538,7 +4570,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     4.55
+     4.75
     ],
     [
      "goto",
@@ -4612,7 +4644,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -5542,9 +5574,9 @@ export const GENERATED = [
       10
      ]
     ],
-    "speed": 2.4,
-    "range": 5.5,
-    "fov": 80
+    "speed": 2,
+    "range": 4.5,
+    "fov": 64
    }
   ],
   "solution": [
@@ -5576,7 +5608,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -5599,10 +5631,6 @@ export const GENERATED = [
    ],
    [
     [
-     "until",
-     5.5
-    ],
-    [
      "goto",
      3.5,
      5.5
@@ -5614,7 +5642,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     7.55
+     1.75
     ],
     [
      "goto",
@@ -5638,7 +5666,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     9.02
+     3.27
     ],
     [
      "goto",
@@ -5716,10 +5744,6 @@ export const GENERATED = [
    ],
    [
     [
-     "until",
-     5.5
-    ],
-    [
      "goto",
      3.5,
      5.5
@@ -5731,7 +5755,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     7.55
+     1.75
     ],
     [
      "goto",
@@ -5755,7 +5779,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     9.02
+     3.27
     ],
     [
      "goto",
@@ -5874,7 +5898,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -5898,7 +5922,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -5937,7 +5961,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -5961,7 +5985,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -6043,7 +6067,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     1.5
+     1.75
     ],
     [
      "goto",
@@ -6067,7 +6091,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     3.05
+     3.27
     ],
     [
      "goto",
@@ -6202,7 +6226,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     19.53
+     19.78
     ],
     [
      "goto",
@@ -6226,7 +6250,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     21.03
+     21.27
     ],
     [
      "goto",
@@ -6598,7 +6622,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     16.53
+     16.58
     ],
     [
      "goto",
@@ -6622,7 +6646,7 @@ export const GENERATED = [
     ],
     [
      "until",
-     18.03
+     18.07
     ],
     [
      "goto",
