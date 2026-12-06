@@ -21,6 +21,7 @@ function mountTitle(root, app) {
   });
   soundBtn.textContent = isMuted() ? 'SOUND: OFF' : 'SOUND: ON';
 
+  const CHAPTERS = { 1: 'CH.1  TRAINING', 11: 'CH.2  FIELD WORK', 21: 'CH.3  DEEP INFILTRATION' };
   const rows = LEVELS.map((l, i) => {
     const s = progress.stars[l.id] || 0;
     const tags = [l.equip.distorter ? 'DISTORTER' : '', Object.keys(parseTags(l)).join(' ')]
@@ -41,6 +42,11 @@ function mountTitle(root, app) {
       h('span', { class: 'ftag' }, tags || 'plates / doors'),
       s ? h('span', { class: 'stamp' }, `CLEARED ${'★'.repeat(s)}`) : h('span', { class: 'redact' }),
     );
+  });
+  const fileList = [];
+  LEVELS.forEach((l, i) => {
+    if (CHAPTERS[l.id]) fileList.push(h('div', { class: 'chapter' }, CHAPTERS[l.id]));
+    fileList.push(rows[i]);
   });
 
   const cleared = LEVELS.filter((l) => progress.stars[l.id]).length;
@@ -108,7 +114,7 @@ function mountTitle(root, app) {
           ),
         ),
       ),
-      h('aside', { class: 'dossier' }, h('div', { class: 'dtab' }, 'OPERATIONS'), ...rows, h('div', { class: 'dbrief' }, h('span', { class: 'note' }, 'BRIEFING'), brief)),
+      h('aside', { class: 'dossier' }, h('div', { class: 'dtab' }, 'OPERATIONS'), h('div', { class: 'files' }, ...fileList), h('div', { class: 'dbrief' }, h('span', { class: 'note' }, 'BRIEFING'), brief)),
     ),
   );
   startTitleScene(bg);
