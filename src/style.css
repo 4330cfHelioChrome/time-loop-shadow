@@ -124,3 +124,7 @@ h1, h2, h3, p { margin: 0; }
 
 .home-shade { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(8,7,6,0.72) 0%, rgba(8,7,6,0.3) 55%, rgba(8,7,6,0.1) 100%), radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(0,0,0,0.6) 100%); }
 .btn.small { background: rgba(0,0,0,0.6); }
+
+.files { max-height: min(56vh, 520px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8d8470 transparent; }
+.chapter { font-family: var(--type); font-size: 11px; font-weight: bold; letter-spacing: 0.3em; color: #fff; background: #1a1612; padding: 2px 8px; margin: 8px 0 2px; width: max-content; }
+.chapter:first-child { margin-top: 0; }
