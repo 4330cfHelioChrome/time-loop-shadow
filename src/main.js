@@ -21,7 +21,7 @@ function mountTitle(root, app) {
   });
   soundBtn.textContent = isMuted() ? 'SOUND: OFF' : 'SOUND: ON';
 
-  const CHAPTERS = { 1: 'CH.1  TRAINING', 11: 'CH.2  FIELD WORK', 21: 'CH.3  DEEP INFILTRATION' };
+  const CHAPTERS = { 1: 'CH.1  TRAINING', 11: 'CH.2  FIELD WORK', 21: 'CH.3  DEEP INFILTRATION', 31: 'CH.4  STAKEOUT', 41: 'CH.5  BLACK MARKET', 51: 'CH.6  DEAD LETTER', 61: 'CH.7  IRON CURTAIN', 71: 'CH.8  SILENT PARTNER', 81: 'CH.9  FINAL ACT', 91: 'CH.10  ENDGAME' };
   const rows = LEVELS.map((l, i) => {
     const s = progress.stars[l.id] || 0;
     const tags = [l.equip.distorter ? 'DISTORTER' : '', Object.keys(parseTags(l)).join(' ')]
@@ -53,7 +53,7 @@ function mountTitle(root, app) {
   const starSum = LEVELS.reduce((n, l) => n + (progress.stars[l.id] || 0), 0);
   const brief = h('p', { class: 'brief' }, 'Hover a file to read the briefing. Keys 1-9 and 0 open a file, Enter continues.');
   rows.forEach((row, i) => {
-    row.style.setProperty('--i', i);
+    row.style.setProperty('--i', Math.min(i, 8));
     const show = () => (brief.textContent = LEVELS[i].hint);
     row.addEventListener('mouseenter', show);
     row.addEventListener('focus', show);
