@@ -43,6 +43,29 @@ function mountTitle(root, app) {
     );
   });
 
+  const cleared = LEVELS.filter((l) => progress.stars[l.id]).length;
+  const starSum = LEVELS.reduce((n, l) => n + (progress.stars[l.id] || 0), 0);
+  const brief = h('p', { class: 'brief' }, 'Hover a file to read the briefing. Keys 1-6 open a file, Enter continues.');
+  rows.forEach((row, i) => {
+    row.style.setProperty('--i', i);
+    const show = () => (brief.textContent = LEVELS[i].hint);
+    row.addEventListener('mouseenter', show);
+    row.addEventListener('focus', show);
+  });
+  const start = () => {
+    sfx.click();
+    app.level = firstOpen < 0 ? 0 : firstOpen;
+    app.go('game');
+  };
+  const onKey = (e) => {
+    if (!root.isConnected || !document.querySelector('.home')) return document.removeEventListener('keydown', onKey);
+    if (/^[1-9]$/.test(e.key) && LEVELS[Number(e.key) - 1]) {
+      sfx.click();
+      app.level = Number(e.key) - 1;
+      app.go('game');
+    } else if (e.key === 'Enter' && document.activeElement === document.body) start();
+  };
+  document.addEventListener('keydown', onKey);
   const bg = h('canvas', { class: 'home-bg', 'aria-hidden': 'true' });
   root.append(
     bg,
@@ -61,19 +84,15 @@ function mountTitle(root, app) {
         ),
         h(
           'div',
+          { class: 'progress' },
+          h('span', {}, h('b', {}, `${cleared}/${LEVELS.length}`), ' FILES CLOSED'),
+          h('span', {}, h('b', {}, `${starSum}/${LEVELS.length * 3}`), ' ★ EARNED'),
+          h('span', { class: 'meter' }, h('i', { style: `width:${(starSum / (LEVELS.length * 3)) * 100}%` })),
+        ),
+        h(
+          'div',
           { class: 'btn-row' },
-          h(
-            'button',
-            {
-              class: 'btn primary',
-              onclick: () => {
-                sfx.click();
-                app.level = firstOpen < 0 ? 0 : firstOpen;
-                app.go('game');
-              },
-            },
-            firstOpen <= 0 ? 'Begin operation' : 'Resume operation',
-          ),
+          h('button', { class: 'btn primary', onclick: start }, firstOpen <= 0 ? 'Begin operation' : 'Resume operation'),
           soundBtn,
           h(
             'button',
@@ -88,7 +107,7 @@ function mountTitle(root, app) {
           ),
         ),
       ),
-      h('aside', { class: 'dossier' }, h('div', { class: 'dtab' }, 'OPERATIONS'), ...rows),
+      h('aside', { class: 'dossier' }, h('div', { class: 'dtab' }, 'OPERATIONS'), ...rows, h('div', { class: 'dbrief' }, h('span', { class: 'note' }, 'BRIEFING'), brief)),
     ),
   );
   startTitleScene(bg);
