@@ -30,6 +30,7 @@ const hintText = (text) => {
 };
 
 export function mountGame(root, app, levelIndex) {
+  root.classList.add('briefing-on'); // touch controls stay hidden until the player starts
   const def = LEVELS[levelIndex];
   const level = parseLevel(def);
   let shadows = [];
@@ -61,7 +62,7 @@ export function mountGame(root, app, levelIndex) {
   const overlay = h('div', { class: 'win hidden' });
   // briefing: the map stays visible and the clock does not run until the player starts
   const startBtn = h('button', { class: 'btn primary', onclick: () => beginLevel() }, L('Start', '시작'), h('small', {}, L(' (Enter)', ' (Enter)')));
-  const hintEl = h('p', { class: 'hint hidden' }, h('span', { class: 'note' }, L('NOTE', '메모')), hintText(def.hint));
+  const hintEl = h('p', { class: 'hint hidden', onclick: () => hintEl.classList.remove('show') }, h('span', { class: 'note' }, L('NOTE', '메모')), hintText(def.hint));
   const briefCard = h(
     'div',
     { class: 'briefing' },
@@ -79,6 +80,13 @@ export function mountGame(root, app, levelIndex) {
       h('div', { class: 'hud-id' }, h('span', { class: 'hud-file' }, `${L('FILE', '파일')} ${String(def.id).padStart(2, '0')} / ${String(LEVELS.length).padStart(2, '0')}`), h('strong', { class: 'hud-name' }, levelName(def.name))),
       h('div', { class: 'hud-clock' }, dial, h('span', { class: 'hud-loop' }, L('LOOP ', '루프 '), loopText)),
       h('div', { class: 'hud-slots' }, h('span', { class: 'hud-cap' }, L('SHADOWS', '그림자')), h('div', { class: 'slots' }, ...slots)),
+      h(
+        'div',
+        { class: 'hud-tools' },
+        h('button', { class: 'hud-tool hud-help', type: 'button', 'aria-label': L('Hint', '힌트'), onclick: () => hintEl.classList.toggle('show') }, '?'),
+        h('button', { class: 'hud-tool', type: 'button', 'aria-label': L('Restart level', '다시 시작'), onclick: () => restartLevel() }, '↺'),
+        h('button', { class: 'hud-tool', type: 'button', 'aria-label': L('Menu', '메뉴'), onclick: () => leave('title') }, '☰'),
+      ),
       def.equip.distorter
         ? h('div', { class: 'hud-gear' }, h('span', { class: 'hud-cap' }, L('GEAR', '장비')), h('div', { class: 'gears' }, distorterBtn))
         : null,
@@ -114,6 +122,7 @@ export function mountGame(root, app, levelIndex) {
 
   function beginLevel() {
     if (mode !== 'brief') return;
+    root.classList.remove('briefing-on');
     briefCard.classList.add('hidden');
     hintEl.classList.remove('hidden');
     sfx.click();
