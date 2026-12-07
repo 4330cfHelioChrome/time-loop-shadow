@@ -14,7 +14,7 @@ Dashboard → Edit game → **Appearance / Theme** (on the project page: "Edit t
 | Border / divider color | `#3a342c` |
 | Panel / widget background | `#151311` (opacity ~90%) |
 | Font | Serif (matches the game's Georgia title) — or Monospace for a typewriter look |
-| Layout width | 960–1100 px |
+| Layout width | 1000–1100 px (wider than the 960 px game embed so the background shows at the sides) |
 | Banner | `page/banner-1920x480.png` |
 
 Palette source: the game's CSS (noir black, bone text `#ebe3d0`, one red accent `#e23b2e`, gold `#d9a441`, steel `#9db4c4`).
