@@ -294,7 +294,19 @@ button.chapter { all: unset; box-sizing: border-box; cursor: pointer; display: b
 .settings.help .dtab { position: sticky; top: 0; left: 0; margin: -34px 0 12px -22px; width: max-content; }
 /* desktop: let the map grow to fill tall/wide windows */
 @media (pointer: fine) and (min-width: 900px) {
-  #app.screen-game { max-width: clamp(640px, calc((100vh - 240px) / 0.6 + 24px), 1180px); }
+  /* playing: HUD + map + hint + buttons must fit the window height (itch embeds are often only 600-720 px tall) */
+  #app.screen-game { max-width: clamp(900px, calc((100vh - 320px) / 0.6 + 24px), 1180px); }
+  #app.screen-game:not(.briefing-on) .stage { width: auto; max-width: 100%; max-height: max(200px, calc(100vh - 330px)); margin: 0 auto; }
+  #app.screen-game:not(.briefing-on) .stage-wrap { text-align: center; }
+  /* briefing: map on the left, card with the Start button on the right, so Start is never below the fold */
+  #app.screen-game.briefing-on {
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; gap: 0 14px; align-items: start;
+    max-width: clamp(640px, calc((100vh - 130px) / 0.6 + 350px), 1500px);
+  }
+  #app.briefing-on .hud { grid-column: 1 / -1; margin-bottom: 8px; }
+  #app.briefing-on .stage-wrap { grid-column: 1; }
+  #app.briefing-on .briefing { grid-column: 2; grid-row: 2; margin-top: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; overflow: auto; max-height: calc(100vh - 110px); }
+  #app.briefing-on .briefing-head { flex-wrap: wrap; }
 }
 
 /* chapters must open instantly: no staggered slide-in when a folded chapter is expanded (the animation restarts every time it is shown) */
