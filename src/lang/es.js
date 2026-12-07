@@ -18,6 +18,7 @@ export default {
     'CAP.8  SOCIO SILENCIOSO', 'CAP.9  ÚLTIMO ACTO', 'CAP.10  FINAL DE PARTIDA', 'CAP.11  CÉLULA DORMIDA', 'CAP.12  CENIZAS', 'CAP.13  LA LARGA NOCHE', 'CAP.14  GUERRA FRÍA', 'CAP.15  AGENTE DOBLE', 'CAP.16  APAGÓN', 'CAP.17  PUNTO DE FUGA',
     'CAP.18  PARADOJA', 'CAP.19  ÚLTIMO TESTIGO', 'CAP.20  HORA CERO', 'DISTORSIONADOR', 'placas / puertas', 'SUPERADO', 'Pasa el cursor sobre un archivo para leer el briefing. Las teclas 1-9 y 0 abren un archivo, Enter continúa.', 'CASO Nº 0630 // BUCLE DE 30 SEGUNDOS', 'Cada recorrido que confirmas se convierte en una sombra que repite tus movimientos. Mantén placas, pulsa botones a la vez, esquiva la luz con tus yos pasados. Si ven una sombra, la línea temporal se derrumba.', ' ARCHIVOS CERRADOS',
     ' ★ OBTENIDAS', 'Iniciar operación', 'Reanudar operación', 'OPERACIONES', 'LÁSERES', 'AUTENT.', 'GUARDIA',
+    'REGLAS',
   ],
   adj: [
     'frío/fría', 'silencioso/silenciosa', 'dorado/dorada', 'hueco/hueca', 'de papel', 'de terciopelo', 'de hierro', 'de medianoche', 'roto/rota', 'tranquilo/tranquila',
