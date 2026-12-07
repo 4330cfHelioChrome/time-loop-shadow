@@ -282,3 +282,15 @@ button.chapter { all: unset; box-sizing: border-box; cursor: pointer; display: b
   .win .btn-row { flex-direction: row; width: auto; margin-top: 4px; }
   .win .btn-row .btn, .win .btn-row .btn.primary { width: auto; min-height: 44px; font-size: 14px; }
 }
+
+.settings.help { width: min(520px, 94vw); max-height: 90vh; overflow-y: auto; }
+.hline { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
+.hrow { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px dashed #8d8470; font-size: 12px; line-height: 1.45; }
+.hrow b { color: #b8281d; letter-spacing: 0.06em; }
+.hsep { margin: 10px 0 0; font-size: 11px; font-weight: bold; letter-spacing: 0.25em; color: #6d6556; }
+.settings.help { padding-top: 34px; }
+.settings.help .dtab { position: sticky; top: 0; left: 0; margin: -34px 0 12px -22px; width: max-content; }
+/* desktop: let the map grow to fill tall/wide windows */
+@media (pointer: fine) and (min-width: 900px) {
+  #app.screen-game { max-width: clamp(640px, calc((100vh - 240px) / 0.6 + 24px), 1180px); }
+}
