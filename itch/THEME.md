@@ -5,7 +5,7 @@ Dashboard → Edit game → **Appearance / Theme** (on the project page: "Edit t
 | Field | Value |
 |---|---|
 | Background color | `#0b0a09` |
-| Background image | `page/background-1920x1080.jpg` — set **Fixed** (no repeat), position center |
+| Background image | `page/background-1920x1080.jpg` (grid of 56 level maps, blurred, dimmed, vignette) — set **Fixed** (no repeat), position center |
 | Text color | `#ebe3d0` |
 | Link color | `#e23b2e` |
 | Button color | `#e23b2e` |
