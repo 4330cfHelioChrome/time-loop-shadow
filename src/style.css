@@ -63,7 +63,9 @@ h1, h2, h3, p { margin: 0; }
 .home-title span:nth-child(3) { animation-delay: 0.24s; }
 @keyframes slide-in { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
 @keyframes slam { from { opacity: 0; transform: scale(1.5) translateY(-20px); } to { opacity: 1; transform: none; } }
-@media (max-width: 820px) { .home { grid-template-columns: 1fr; gap: 28px; } .dossier { transform: none; } }
+@media (max-width: 820px) { .home { grid-template-columns: minmax(0, 1fr); gap: 28px; } .dossier { transform: none; } }
+.home > *, .home-left > * { min-width: 0; }
+html, body { overflow-x: hidden; }
 
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .btn { font: inherit; font-family: var(--type); font-weight: bold; letter-spacing: 0.08em; color: var(--text); background: transparent; border: 2px solid var(--text); padding: 7px 14px; cursor: pointer; text-transform: uppercase; }
@@ -208,7 +210,12 @@ h1, h2, h3, p { margin: 0; }
 }
 /* phones: menu */
 @media (max-width: 820px) and (pointer: coarse), (max-width: 520px) {
-  .home { padding-top: 18px !important; gap: 18px; }
+  .home { padding: 18px 16px 28px !important; gap: 18px; }
+  .kicker { letter-spacing: 0.12em; font-size: 11px; white-space: normal; }
+  .progress { letter-spacing: 0.06em; }
+  .file { grid-template-columns: 58px minmax(0, 1fr) auto; }
+  .fname { overflow-wrap: anywhere; }
+  .stamp, .redact { max-width: 80px; }
   .home-title { font-size: clamp(46px, 15vw, 76px); }
   .home-title span:nth-child(2) { -webkit-text-stroke-width: 1.5px; }
   .pitch { font-size: 14px; line-height: 1.5; }
@@ -236,3 +243,24 @@ h1, h2, h3, p { margin: 0; }
 .briefing p { margin: 8px 0 10px; line-height: 1.5; font-size: 14px; color: var(--text); }
 .briefing-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; }
 .briefing .btn small { opacity: 0.7; font-weight: normal; }
+
+.chap-body { display: block; }
+.chap:not(.open) .chap-body { display: none; }
+button.chapter { all: unset; box-sizing: border-box; cursor: pointer; display: block; font-family: var(--type); font-size: 11px; font-weight: bold; letter-spacing: 0.25em; color: #fff; background: #1a1612; padding: 4px 10px; margin: 8px 0 2px; white-space: pre; }
+.chap:first-child button.chapter { margin-top: 0; }
+@media (max-width: 820px) {
+  button.chapter { width: 100%; padding: 12px 12px; font-size: 12px; letter-spacing: 0.15em; margin: 6px 0 0; white-space: normal; }
+  .redact { display: none; }
+  .file { grid-template-columns: 58px minmax(0, 1fr) auto; }
+}
+.briefing-tip { display: none; margin-top: 6px; font-size: 11px; color: #8b8272; }
+@media (pointer: coarse) and (orientation: portrait) {
+  .screen-game { padding: 4px 4px 210px !important; }
+  .hint { font-size: 15px; line-height: 1.45; padding: 10px 12px; }
+  .briefing p { font-size: 15px; line-height: 1.5; }
+  .tc { background: linear-gradient(to top, rgba(8, 7, 6, 0.96) 55%, rgba(8, 7, 6, 0)); padding-top: 28px; }
+  .tc-pad { width: 160px; height: 160px; }
+  .tc-btn { min-width: 112px; height: 60px; font-size: 15px; }
+  .tc-btn.commit { height: 76px; min-width: 128px; font-size: 17px; }
+  .briefing-tip { display: block; }
+}
