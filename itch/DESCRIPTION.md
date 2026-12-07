@@ -13,7 +13,7 @@ You are a thief with 30 seconds and a vault full of lasers, guards and locked do
 - Plates, doors, laser curtains, patrolling guards, auth terminals, distorters
 - Up to 4 shadows; 1-3 star ranking per file
 - Multi-floor and 2x2 layouts, every level solved and checked with timing margin
-- Ambient generated music, English / 한국어, keyboard and touch controls
+- Ambient generated music, English, 한국어, 日本語, 简体中文, Español, Português, Deutsch, Français; keyboard and touch controls
 
 Controls: WASD/arrows move, F commit loop, R restart, Esc menu, Space terminals. On phones use the on-screen stick and buttons.
 

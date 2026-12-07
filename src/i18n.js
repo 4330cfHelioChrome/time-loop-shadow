@@ -1,20 +1,69 @@
-// Tiny i18n: English is the source language, Korean is looked up by the English text or built from word lists.
+// Tiny i18n: English is the source language. Korean is built in below; ja/zh/es/pt/de/fr live in src/lang/*.js
+// as arrays that follow the order of src/lang/keys.js (checked by scripts/i18n-check.mjs).
 import { store } from './safeStorage.js';
+import KEYS from './lang/keys.js';
+import ja from './lang/ja.js';
+import zh from './lang/zh.js';
+import es from './lang/es.js';
+import pt from './lang/pt.js';
+import de from './lang/de.js';
+import fr from './lang/fr.js';
 
 const KEY = 'tls-lang';
-let lang = store.get(KEY) || 'en'; // English unless the player picked Korean in Settings
-if (lang !== 'ko') lang = 'en';
+const PACKS = { ja, zh, es, pt, de, fr };
+export const LANGS = [['en', 'English'], ['ko', '한국어'], ['ja', '日本語'], ['zh', '简体中文'], ['es', 'Español'], ['pt', 'Português'], ['de', 'Deutsch'], ['fr', 'Français']];
+const HTML_LANG = { zh: 'zh-CN' };
+const valid = (l) => LANGS.some(([c]) => c === l);
+
+let lang = store.get(KEY) || 'en'; // English unless the player picked another language in Settings
+if (!valid(lang)) lang = 'en';
 
 export const getLang = () => lang;
 export const setLang = (l) => {
-  lang = l === 'ko' ? 'ko' : 'en';
+  lang = valid(l) ? l : 'en';
   store.set(KEY, lang);
-  document.documentElement.lang = lang;
+  document.documentElement.lang = HTML_LANG[lang] || lang;
 };
-document.documentElement.lang = lang;
+document.documentElement.lang = HTML_LANG[lang] || lang;
 
-/** L('English', '한국어') picks by the current language. */
-export const L = (en, ko) => (lang === 'ko' ? ko : en);
+// Chinese text is written with ASCII punctuation in the source files; use full-width marks after Chinese characters.
+const FULL = { ',': '，', ':': '：', ';': '；' };
+const fix = (t) => (lang === 'zh' ? t.replace(/([一-鿿”）)\d])([,:;])/g, (_, a, b) => a + FULL[b]) : t);
+
+const maps = {};
+const mapFor = (code) => {
+  if (!maps[code]) {
+    const m = new Map();
+    KEYS.ui.forEach((k, i) => m.set(k, PACKS[code].ui[i]));
+    KEYS.hints.forEach((k, i) => m.set(k, PACKS[code].hints[i]));
+    maps[code] = m;
+  }
+  return maps[code];
+};
+
+/** L('English', '한국어') picks by the current language; other languages are looked up by the English text. */
+export const L = (en, ko) => {
+  if (lang === 'en') return en;
+  if (lang === 'ko') return ko;
+  return fix(mapFor(lang).get(en) ?? en);
+};
+
+/** Sentences with numbers in them. */
+export const dyn = {
+  recorded: (n) => (lang === 'en' ? `Shadow ${n} recorded. It will repeat everything you just did.` : lang === 'ko' ? `그림자 ${n} 기록됨. 방금 한 행동을 그대로 반복한다.` : fix(PACKS[lang].dyn.recorded(n))),
+  used: (n, par, loop) =>
+    lang === 'en'
+      ? `${n} shadow${n === 1 ? '' : 's'} used (par ${par}) in ${loop} loop${loop === 1 ? '' : 's'}.`
+      : lang === 'ko'
+        ? `그림자 ${n}개 사용 (기준 ${par}개), ${loop}번째 루프.`
+        : fix(PACKS[lang].dyn.used(n, par, loop)),
+  retry: (par, best) =>
+    lang === 'en'
+      ? `Try again with ${par} shadow${par === 1 ? '' : 's'} or fewer for 3 stars. Best: ${best}★`
+      : lang === 'ko'
+        ? `별 3개는 그림자 ${par}개 이하. 최고 기록: ${best}★`
+        : fix(PACKS[lang].dyn.retry(par, best)),
+};
 
 const ADJ = {
   COLD: '차가운', SILENT: '고요한', GILDED: '금빛', HOLLOW: '텅 빈', PAPER: '종이', VELVET: '벨벳', IRON: '강철', MIDNIGHT: '자정의', BROKEN: '부서진', QUIET: '조용한',
@@ -33,8 +82,32 @@ const NAMES = {
   'QUIET WING': '조용한 별관', 'SPLIT SECOND': '찰나', FLOORS: '층층이', 'TRIPLE LOCK': '삼중 잠금', 'HIGH BEAMS': '상향등', 'DEEP COVER': '위장 잠입', 'BLACK SITE': '비밀 시설',
   'GRAND CENTRAL': '중앙 홀', 'THE LAST LOOP': '마지막 루프',
 };
+const SPACE_KEY = { es: 'ESPACIO', pt: 'ESPAÇO', de: 'LEERTASTE', fr: 'ESPACE' };
+const upper = (t) => (lang === 'ja' || lang === 'zh' ? t : t.toLocaleUpperCase(lang));
+const GENDER = { m: 0, f: 1, n: 2 };
+const pick = (form, g) => {
+  const parts = form.split('/');
+  return parts.length === 1 ? parts[0] : parts[GENDER[g] ?? 0] || parts[0];
+};
+function compose(a, n) {
+  const pack = PACKS[lang];
+  const adj = pack.adj[KEYS.adj.indexOf(a)];
+  const [noun, g] = pack.noun[KEYS.noun.indexOf(n)].split('|');
+  if (lang === 'ja' || lang === 'zh') return adj + noun;
+  if (lang === 'de') return adj.endsWith('-') ? adj.slice(0, -1) + noun.charAt(0).toLowerCase() + noun.slice(1) : `${pick(adj, g)} ${noun}`;
+  const before = adj.startsWith('<');
+  const form = pick(before ? adj.slice(1) : adj, g);
+  return before ? `${form} ${noun}` : `${noun} ${form}`;
+}
 export function levelName(name) {
-  if (lang !== 'ko') return name;
+  if (lang === 'en') return name;
+  if (lang !== 'ko') {
+    const i = KEYS.names.indexOf(name);
+    if (i >= 0) return upper(PACKS[lang].names[i]);
+    const [a, ...rest] = name.split(' ');
+    const n = rest.join(' ');
+    return KEYS.adj.includes(a) && KEYS.noun.includes(n) ? upper(compose(a, n)) : name;
+  }
   if (NAMES[name]) return NAMES[name];
   const [a, ...rest] = name.split(' ');
   const n = rest.join(' ');
@@ -45,7 +118,7 @@ const HINTS = {
   'A door needs a pressure plate held down. Step on the plate, press F to commit the loop: a shadow will repeat your moves. Then walk to the exit.':
     '문은 압력판을 누르고 있어야 열린다. 판 위에 서서 F로 루프를 확정하면 그림자가 네 움직임을 반복한다. 그다음 출구로 가라.',
   'The sentry sweeps the room. Press Q to use the TIME DISTORTER: guards are blind for 3 seconds (once per loop). Time it, then run.':
-    '보초가 방을 훑는다. Q로 시간 교란기를 쓰면 경비가 3초간 눈이 멀다(루프당 1회). 타이밍을 잡고 달려라.',
+    '보초가 방을 훑는다. Q로 시간 교란기를 쓰면 경비가 3초간 눈이 먼다(루프당 1회). 타이밍을 잡고 달려라.',
   'Two doors in a row, one plate each. You can only stand on one plate: let your shadows hold the others. Shadows stay where your run ended.':
     '문 두 개가 연달아 있고 판이 하나씩 있다. 한 판에만 설 수 있으니 나머지는 그림자가 누르게 하라. 그림자는 달리기가 끝난 자리에 남는다.',
   'Door B can only be opened from behind door A. Send a shadow to plate a first; a second shadow can then follow it through to plate b. Order matters: shadows repeat your runs in the order you recorded them.':
@@ -112,14 +185,23 @@ const HINTS = {
   'The vault door needs every terminal pressed (SPACE) within the same second.': '금고 문은 모든 단말기를 같은 1초 안에 눌러야(SPACE) 열린다.',
   'Find the way out.': '출구를 찾아라.',
 };
-export function levelHint(text) {
-  if (lang !== 'ko') return text;
-  if (HINTS[text]) return HINTS[text];
+export function levelHint(text, touch = false) {
+  if (lang === 'en') return text;
   let out = text;
-  Object.keys(HINTS).forEach((k) => {
-    if (out.includes(k)) out = out.replace(k, HINTS[k]);
+  if (lang === 'ko') {
+    if (HINTS[text]) return HINTS[text];
+    Object.keys(HINTS).forEach((k) => {
+      if (out.includes(k)) out = out.replace(k, HINTS[k]);
+    });
+    return out;
+  }
+  const m = mapFor(lang);
+  KEYS.hints.forEach((k) => {
+    if (out.includes(k)) out = out.replace(k, m.get(k));
   });
-  return out;
+  const tk = PACKS[lang].tk;
+  out = out.replace(/\{(F|Q|SPACE)\}/g, (_, key) => (touch ? tk[key] : key === 'SPACE' ? SPACE_KEY[lang] || 'SPACE' : key));
+  return fix(out);
 }
 
 const OVER = {
@@ -128,4 +210,8 @@ const OVER = {
   'a guard spotted a shadow': '경비가 그림자를 발견했다',
   'a guard saw you': '경비가 너를 봤다',
 };
-export const overSub = (sub) => (lang === 'ko' ? OVER[sub] || sub : sub);
+export const overSub = (sub) => {
+  if (lang === 'ko') return OVER[sub] || sub;
+  const i = KEYS.over.indexOf(sub);
+  return lang !== 'en' && i >= 0 ? fix(PACKS[lang].over[i]) : sub;
+};
