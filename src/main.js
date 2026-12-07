@@ -5,7 +5,7 @@ import { mountGame } from './game.js';
 import { startTitleScene } from './titleScene.js';
 import { isMuted, isMusicOn, setMuted, setMusic, sfx, startMusic } from './audio.js';
 import { loadProgress, resetProgress } from './storage.js';
-import { L, getLang, levelHint, levelName, setLang } from './i18n.js';
+import { L, LANGS, getLang, levelHint, levelName, setLang } from './i18n.js';
 
 const root = document.getElementById('app');
 
@@ -73,7 +73,7 @@ function mountTitle(root, app) {
         'div',
         { class: 'settings' },
         h('div', { class: 'dtab' }, L('SETTINGS', '설정')),
-        h('div', { class: 'srow' }, h('span', {}, L('LANGUAGE', '언어')), h('div', { class: 'sopts' }, lang('en', 'English'), lang('ko', '한국어'))),
+        h('div', { class: 'srow' }, h('span', {}, L('LANGUAGE', '언어')), h('div', { class: 'sopts' }, ...LANGS.map(([c, n]) => lang(c, n)))),
         h('div', { class: 'srow' }, h('span', {}, L('SOUND', '소리')), h('div', { class: 'sopts' }, soundBtn, musicBtn)),
         h(
           'div',
