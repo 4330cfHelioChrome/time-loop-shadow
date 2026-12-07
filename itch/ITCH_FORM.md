@@ -19,7 +19,7 @@
 ## Embed options
 | Option | Value |
 |---|---|
-| Viewport dimensions | 1280 × 720 |
+| Viewport dimensions | 960 × 600 (smaller embed leaves the page background visible; verified to fit down to 960 × 540) |
 | Fullscreen button | ON |
 | Mobile friendly | ON |
 | Orientation | Default (the game works in portrait and landscape) |
