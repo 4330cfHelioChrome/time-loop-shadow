@@ -18,6 +18,7 @@ export default {
     'CH.8  ASSOCIÉ SILENCIEUX', 'CH.9  DERNIER ACTE', 'CH.10  FIN DE PARTIE', 'CH.11  CELLULE DORMANTE', 'CH.12  CENDRES', 'CH.13  LA LONGUE NUIT', 'CH.14  GUERRE FROIDE', 'CH.15  AGENT DOUBLE', 'CH.16  PANNE GÉNÉRALE', 'CH.17  POINT DE FUITE',
     'CH.18  PARADOXE', 'CH.19  DERNIER TÉMOIN', 'CH.20  HEURE ZÉRO', 'DISTORSEUR', 'plaques / portes', 'RÉUSSI', 'Survole un dossier pour lire le briefing. Les touches 1-9 et 0 ouvrent un dossier, Entrée continue.', 'AFFAIRE Nº 0630 // BOUCLE DE 30 SECONDES', 'Chaque tentative que tu valides devient une ombre qui répète tes mouvements. Maintiens des plaques, appuie sur des boutons en même temps, glisse-toi dans la lumière avec tes moi passés. Si une ombre est vue, la ligne temporelle s\'effondre.', ' DOSSIERS CLOS',
     ' ★ OBTENUES', 'Lancer l\'opération', 'Reprendre l\'opération', 'OPÉRATIONS', 'LASERS', 'AUTH.', 'GARDE',
+    'RÈGLES',
   ],
   adj: [
     'froid/froide', 'silencieux/silencieuse', 'doré/dorée', 'creux/creuse', 'en papier', 'en velours', 'en fer', 'de minuit', 'brisé/brisée', 'calme',
