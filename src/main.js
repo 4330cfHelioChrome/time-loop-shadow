@@ -3,7 +3,7 @@ import { clear, h } from './dom.js';
 import { LEVELS } from './levels.js';
 import { mountGame } from './game.js';
 import { startTitleScene } from './titleScene.js';
-import { isMuted, setMuted, sfx } from './audio.js';
+import { isMuted, isMusicOn, setMuted, setMusic, sfx, startMusic } from './audio.js';
 import { loadProgress, resetProgress } from './storage.js';
 import { L, getLang, levelHint, levelName, setLang } from './i18n.js';
 
@@ -23,6 +23,44 @@ function mountTitle(root, app) {
   const soundLabel = () => (isMuted() ? L('SOUND: OFF', '소리: 끔') : L('SOUND: ON', '소리: 켬'));
   soundBtn.textContent = soundLabel();
 
+  const musicBtn = h('button', {
+    class: 'btn small',
+    onclick: () => {
+      setMusic(!isMusicOn());
+      musicBtn.textContent = musicLabel();
+      sfx.click();
+    },
+  });
+  const musicLabel = () => (isMusicOn() ? L('MUSIC: ON', '음악: 켬') : L('MUSIC: OFF', '음악: 끔'));
+  musicBtn.textContent = musicLabel();
+
+  const openHelp = () => {
+    sfx.click();
+    const close = () => panel.remove();
+    const row = (k, d) => h('div', { class: 'hrow' }, h('b', {}, k), h('span', {}, d));
+    const panel = h(
+      'div',
+      { class: 'settings-back', onclick: (e) => e.target === panel && close() },
+      h(
+        'div',
+        { class: 'settings help' },
+        h('div', { class: 'dtab' }, L('HOW TO PLAY', '플레이 방법')),
+        h('p', { class: 'hline' }, L('Every 30 second loop you commit becomes a SHADOW that repeats your moves. Up to 4 shadows. Reach the green EXIT.', '확정한 30초 루프는 네 움직임을 반복하는 그림자가 된다. 그림자는 최대 4개. 초록 EXIT에 도달하라.')),
+        row(L('Plates', '압력판'), L('Hold a plate to keep the door of the same letter open. A shadow can stand on it for you.', '같은 글자의 문은 판을 누르는 동안 열려 있다. 그림자가 대신 서 있을 수 있다.')),
+        row(L('Lasers', '레이저'), L('Beams blink in opposite phases. Touching one wipes ALL shadows. Cross only while dark.', '빔은 서로 반대 주기로 깜빡인다. 닿으면 그림자를 모두 잃는다. 꺼졌을 때만 건너라.')),
+        row(L('Guards', '경비'), L('If a guard sees a shadow it is a PARADOX and the run fails. Plan gaps for every shadow.', '경비가 그림자를 보면 패러독스로 그 달리기가 실패한다. 모든 그림자의 틈을 계획하라.')),
+        row(L('Terminals', '단말기'), L('Vault doors (X) open only when ALL terminals are pressed within 1 second.', '금고 문(X)은 모든 단말기를 1초 안에 눌러야 열린다.')),
+        row(L('Distorter', '교란기'), L('Blinds guards for 3 s, once per loop per agent. Shadows can trigger theirs too.', '경비를 3초간 눈멀게 한다. 요원당 루프마다 1회, 그림자도 쓸 수 있다.')),
+        h('div', { class: 'hsep' }, L('CONTROLS', '조작')),
+        row(L('Keyboard', '키보드'), L('WASD / arrows move · SPACE press terminal · Q distorter · F commit · R restart · ESC menu', 'WASD / 방향키 이동 · SPACE 단말기 · Q 교란기 · F 확정 · R 다시 · ESC 메뉴')),
+        row(L('Touch', '터치'), L('Left stick moves. USE, BLIND and COMMIT buttons on the right. Rotate the phone for a bigger map.', '왼쪽 스틱으로 이동. 오른쪽 사용·교란·확정 버튼. 폰을 가로로 돌리면 맵이 커진다.')),
+        row(L('Stars', '별'), L('3 stars: clear with no more shadows than the level\'s par.', '별 3개: 그림자를 기준 수 이하로 사용해 클리어.')),
+        h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: close }, L('Close', '닫기'))),
+      ),
+    );
+    root.append(panel);
+  };
+
   const openSettings = () => {
     sfx.click();
     const lang = (code, label) =>
@@ -36,7 +74,7 @@ function mountTitle(root, app) {
         { class: 'settings' },
         h('div', { class: 'dtab' }, L('SETTINGS', '설정')),
         h('div', { class: 'srow' }, h('span', {}, L('LANGUAGE', '언어')), h('div', { class: 'sopts' }, lang('en', 'English'), lang('ko', '한국어'))),
-        h('div', { class: 'srow' }, h('span', {}, L('SOUND', '소리')), h('div', { class: 'sopts' }, soundBtn)),
+        h('div', { class: 'srow' }, h('span', {}, L('SOUND', '소리')), h('div', { class: 'sopts' }, soundBtn, musicBtn)),
         h(
           'div',
           { class: 'srow' },
@@ -125,6 +163,7 @@ function mountTitle(root, app) {
   });
   const start = () => {
     sfx.click();
+    startMusic();
     app.level = firstOpen < 0 ? 0 : firstOpen;
     app.go('game');
   };
@@ -165,6 +204,7 @@ function mountTitle(root, app) {
           'div',
           { class: 'btn-row' },
           h('button', { class: 'btn primary', onclick: start }, firstOpen <= 0 ? L('Begin operation', '작전 개시') : L('Resume operation', '작전 재개')),
+          h('button', { class: 'btn small', onclick: openHelp }, L('HOW TO PLAY', '플레이 방법')),
           h('button', { class: 'btn small', onclick: openSettings }, L('SETTINGS', '설정')),
         ),
       ),
