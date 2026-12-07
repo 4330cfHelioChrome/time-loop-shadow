@@ -231,26 +231,33 @@ export function renderStatic(level) {
   // light comes from the top-left: walls cast a soft shadow towards the bottom-right
   {
     const mask = document.createElement('canvas');
-    mask.width = cv.width;
-    mask.height = cv.height;
+    // half resolution: the shadows are blurred anyway, and the blur is 4x cheaper (matters on phones)
+    mask.width = cv.width / 2;
+    mask.height = cv.height / 2;
     const m = mask.getContext('2d');
+    m.scale(0.5, 0.5);
     const paintWalls = (ox, oy) => {
       for (let y = 0; y < level.h; y += 1) for (let x = 0; x < level.w; x += 1) if (level.rows[y][x] === '#') m.fillRect(x * TILE + ox, y * TILE + oy, TILE, TILE);
     };
     m.fillStyle = '#000';
     paintWalls(12, 14);
-    g.save();
-    g.filter = 'blur(7px)';
-    g.globalAlpha = 0.8;
-    g.drawImage(mask, 0, 0);
-    g.restore();
-    m.clearRect(0, 0, mask.width, mask.height);
+    const soft = document.createElement('canvas'); // blurred at half resolution, then stretched back
+    soft.width = mask.width;
+    soft.height = mask.height;
+    const sg = soft.getContext('2d');
+    const stamp = (blur, alpha) => {
+      sg.clearRect(0, 0, soft.width, soft.height);
+      sg.filter = `blur(${blur}px)`;
+      sg.drawImage(mask, 0, 0);
+      g.save();
+      g.globalAlpha = alpha;
+      g.drawImage(soft, 0, 0, cv.width, cv.height);
+      g.restore();
+    };
+    stamp(3.5, 0.8);
+    m.clearRect(0, 0, cv.width, cv.height);
     paintWalls(0, 0);
-    g.save();
-    g.filter = 'blur(5px)'; // soft contact shadow all around
-    g.globalAlpha = 0.35;
-    g.drawImage(mask, 0, 0);
-    g.restore();
+    stamp(2.5, 0.35); // soft contact shadow all around
   }
 
   // walls (drawn after the shadows so they stay crisp)

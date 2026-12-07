@@ -51,8 +51,10 @@ export function startTitleScene(canvas) {
   const bg = renderStatic(level);
   const W = level.w * TILE;
   const H = level.h * TILE;
-  canvas.width = W;
-  canvas.height = H;
+  // phones draw the animated backdrop at half resolution (4x fewer pixels); CSS stretches it back
+  const S = window.matchMedia('(pointer: coarse)').matches ? 0.5 : 1;
+  canvas.width = W * S;
+  canvas.height = H * S;
   const ctx = canvas.getContext('2d');
   const drops = Array.from({ length: 70 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % H, v: 380 + (i % 7) * 40, l: 10 + (i % 5) * 4 }));
   const dust = Array.from({ length: 40 }, (_, i) => ({ x: (i * 131) % W, y: (i * 71) % H, v: 6 + (i % 5) * 3, p: i }));
@@ -86,11 +88,15 @@ export function startTitleScene(canvas) {
     ctx.restore();
   };
 
+  // phones: 30 fps is plenty for rain and dust, and halves the paint/battery cost of the menu
+  const minGap = window.matchMedia('(pointer: coarse)').matches ? 30 : 0;
   const frame = (now) => {
     if (!canvas.isConnected) return;
+    if (document.hidden || now - prev < minGap) return void requestAnimationFrame(frame);
     const t = (now - t0) / 1000;
     const dt = Math.min(0.05, (now - prev) / 1000);
     prev = now;
+    ctx.setTransform(S, 0, 0, S, 0, 0);
     ctx.drawImage(bg, 0, 0);
 
     // searchlights
