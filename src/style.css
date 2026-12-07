@@ -303,3 +303,6 @@ button.chapter, .file, .btn { touch-action: manipulation; -webkit-tap-highlight-
 @media (max-width: 820px), (pointer: coarse) {
   .file { animation: none; }
 }
+
+/* a CSS filter on an animated full-screen canvas is re-applied every frame: costly on phones */
+@media (pointer: coarse) { .home-bg { filter: none; } }
