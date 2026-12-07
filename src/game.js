@@ -68,6 +68,7 @@ export function mountGame(root, app, levelIndex) {
     { class: 'briefing' },
     h('div', { class: 'briefing-head' }, h('span', { class: 'note' }, L('BRIEFING', '브리핑')), h('strong', {}, `${L('FILE', '파일')} ${String(def.id).padStart(2, '0')} · ${levelName(def.name)}`)),
     h('p', {}, hintText(def.hint)),
+    h('p', { class: 'briefing-tip' }, L('Tip: rotate your phone for a bigger map.', '팁: 폰을 가로로 돌리면 맵이 더 크게 보인다.')),
     h('div', { class: 'briefing-foot' }, h('span', { class: 'dim' }, L('The 30 s loop starts when you press Start.', '시작을 누르면 30초 루프가 시작된다.')), startBtn),
   );
   const kbtn = (key, text, fn) => h('button', { class: 'kbtn', onclick: fn }, h('span', { class: 'cap' }, key), h('span', { class: 'ktxt' }, text));

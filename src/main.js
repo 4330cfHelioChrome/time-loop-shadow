@@ -76,10 +76,42 @@ function mountTitle(root, app) {
       s ? h('span', { class: 'stamp' }, `${L('CLEARED', '완료')} ${'★'.repeat(s)}`) : h('span', { class: 'redact' }),
     );
   });
+  // chapters fold on phones: only the chapter you are playing is open
+  const phone = window.matchMedia('(max-width: 820px)').matches;
   const fileList = [];
+  let chap = null;
   LEVELS.forEach((l, i) => {
-    if (CHAPTERS[l.id]) fileList.push(h('div', { class: 'chapter' }, CHAPTERS[l.id]));
-    fileList.push(rows[i]);
+    if (CHAPTERS[l.id]) {
+      const body = h('div', { class: 'chap-body' });
+      const head = h('button', { class: 'chapter', type: 'button', 'aria-expanded': 'true' });
+      const sec = h('section', { class: 'chap open' }, head, body);
+      chap = { sec, body, head, title: CHAPTERS[l.id], ids: [] };
+      const sync = () => {
+        const done = chap2done(sec);
+        head.textContent = `${sec.classList.contains('open') ? '▾' : '▸'} ${sec.dataset.title}  ${done}`;
+        head.setAttribute('aria-expanded', String(sec.classList.contains('open')));
+      };
+      sec.dataset.title = CHAPTERS[l.id];
+      head.addEventListener('click', () => {
+        sec.classList.toggle('open');
+        sync();
+      });
+      sec.sync = sync;
+      fileList.push(sec);
+    }
+    chap.body.append(rows[i]);
+    chap.ids.push(l.id);
+    chap.sec.dataset.ids = chap.ids.join(',');
+  });
+  function chap2done(sec) {
+    const ids = (sec.dataset.ids || '').split(',').map(Number);
+    return `${ids.filter((id) => progress.stars[id]).length}/${ids.length}`;
+  }
+  const currentId = LEVELS[firstOpen < 0 ? 0 : firstOpen].id;
+  fileList.forEach((sec) => {
+    const ids = sec.dataset.ids.split(',').map(Number);
+    if (phone && !ids.includes(currentId)) sec.classList.remove('open');
+    sec.sync();
   });
 
   const cleared = LEVELS.filter((l) => progress.stars[l.id]).length;
