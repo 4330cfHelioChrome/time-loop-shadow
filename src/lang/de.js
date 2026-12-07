@@ -18,6 +18,7 @@ export default {
     'KAP.8  STILLER TEILHABER', 'KAP.9  LETZTER AKT', 'KAP.10  ENDSPIEL', 'KAP.11  SCHLÄFERZELLE', 'KAP.12  ASCHE', 'KAP.13  DIE LANGE NACHT', 'KAP.14  KALTER KRIEG', 'KAP.15  DOPPELAGENT', 'KAP.16  STROMAUSFALL', 'KAP.17  FLUCHTPUNKT',
     'KAP.18  PARADOXON', 'KAP.19  LETZTER ZEUGE', 'KAP.20  STUNDE NULL', 'STÖRER', 'Platten / Türen', 'GESCHAFFT', 'Fahre über eine Akte, um das Briefing zu lesen. Die Tasten 1-9 und 0 öffnen eine Akte, Enter geht weiter.', 'FALL Nr. 0630 // 30-SEKUNDEN-SCHLEIFE', 'Jeder bestätigte Durchlauf wird zu einem Schatten, der deine Bewegungen wiederholt. Halte Platten, drücke Knöpfe gleichzeitig, schlüpfe mit deinem früheren Ich am Licht vorbei. Wird ein Schatten gesehen, bricht die Zeitlinie zusammen.', ' AKTEN GESCHLOSSEN',
     ' ★ ERHALTEN', 'Einsatz beginnen', 'Einsatz fortsetzen', 'EINSÄTZE', 'LASER', 'AUTH', 'WACHE',
+    'REGELN',
   ],
   adj: [
     'Kalter/Kalte/Kaltes', 'Lautloser/Lautlose/Lautloses', 'Vergoldeter/Vergoldete/Vergoldetes', 'Hohler/Hohle/Hohles', 'Papier-', 'Samt-', 'Eisen-', 'Mitternachts-', 'Zerbrochener/Zerbrochene/Zerbrochenes', 'Ruhiger/Ruhige/Ruhiges',
