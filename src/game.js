@@ -5,7 +5,7 @@ import { LOOP_SECONDS, LOOP_TICKS, MAX_SHADOWS, TICK_RATE, World, parseLevel } f
 import { H, TILE, W, draw } from './render.js';
 import { sfx } from './audio.js';
 import { loadProgress, saveStars } from './storage.js';
-import { L, levelHint, levelName, overSub } from './i18n.js';
+import { L, dyn, getLang, levelHint, levelName, overSub } from './i18n.js';
 
 const STEP = 1 / TICK_RATE;
 const MSG = {
@@ -21,8 +21,9 @@ export const starsFor = (shadowsUsed, par) => (shadowsUsed <= par ? 3 : shadowsU
 // on touch screens the hints talk about the on-screen buttons instead of keys
 const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
 const hintText = (text) => {
-  const t = levelHint(text);
-  if (!isTouch()) return t;
+  const touch = isTouch();
+  const t = levelHint(text, touch);
+  if (!touch || !['en', 'ko'].includes(getLang())) return t;
   return L(
     t.replace(/press F to commit/gi, 'tap COMMIT').replace(/press Q/gi, 'tap BLIND').replace(/\(SPACE\)/g, '(USE button)').replace(/press F/gi, 'tap COMMIT'),
     t.replace(/F로 루프를 확정하면/g, '확정 버튼을 누르면').replace(/Q로 시간 교란기를 쓰면/g, '교란 버튼을 누르면').replace(/\(SPACE\)/g, '(USE 버튼)'),
@@ -169,7 +170,7 @@ export function mountGame(root, app, levelIndex) {
       if (shadows.length > MAX_SHADOWS) shadows.shift();
       loopNo += 1;
       sfx.commit();
-      message = { ...m, sub: L(`Shadow ${shadows.length} recorded. It will repeat everything you just did.`, `그림자 ${shadows.length} 기록됨. 방금 한 행동을 그대로 반복한다.`) };
+      message = { ...m, sub: dyn.recorded(shadows.length) };
       pauseThen(1.0, startLoop);
     } else if (over.type === 'win') {
       mode = 'win';
@@ -196,8 +197,8 @@ export function mountGame(root, app, levelIndex) {
     overlay.replaceChildren(
       h('h2', {}, L('ESCAPED', '탈출 성공')),
       h('p', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)),
-      h('p', {}, L(`${shadows.length} shadow${shadows.length === 1 ? '' : 's'} used (par ${def.par}) in ${loopNo} loop${loopNo === 1 ? '' : 's'}.`, `그림자 ${shadows.length}개 사용 (기준 ${def.par}개), ${loopNo}번째 루프.`)),
-      h('p', { class: 'dim' }, stars === 3 ? L('Perfect run.', '완벽한 클리어.') : L(`Try again with ${def.par} shadow${def.par === 1 ? '' : 's'} or fewer for 3 stars. Best: ${best}★`, `별 3개는 그림자 ${def.par}개 이하. 최고 기록: ${best}★`)),
+      h('p', {}, dyn.used(shadows.length, def.par, loopNo)),
+      h('p', { class: 'dim' }, stars === 3 ? L('Perfect run.', '완벽한 클리어.') : dyn.retry(def.par, best)),
       h(
         'div',
         { class: 'btn-row' },
