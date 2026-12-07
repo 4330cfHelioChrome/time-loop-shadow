@@ -97,7 +97,8 @@ export default {
   "OPERATIONS",
   "LASERS",
   "AUTH",
-  "GUARD"
+  "GUARD",
+  "RULES"
  ],
  "adj": [
   "COLD",
